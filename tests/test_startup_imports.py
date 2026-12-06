@@ -1,7 +1,7 @@
 """Startup smoke test for EGS.
 
 The application module must be importable without pulling in heavyweight,
-lazily-loaded dependencies (matplotlib, pynput, desktop_notifier,
+lazily-loaded dependencies (matplotlib, desktop_notifier,
 fuzzysearch), to keep application start-up fast.
 
 Run with the development venv:
@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', 'src', 'electricalsim')
 
-HEAVY_MODULES = ('pynput', 'desktop_notifier', 'fuzzysearch')
+HEAVY_MODULES = ('desktop_notifier', 'fuzzysearch')
 # Note: matplotlib is also imported at start-up, but transitively by
 # pandapower (pandapower.auxiliary -> lightsim2grid -> grid2op), which EGS
 # cannot avoid; EGS's own matplotlib imports are lazy (ui/dialogs.py).

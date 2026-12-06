@@ -30,7 +30,7 @@ from lib.main_components import (BusNode, BusDCNode, LineNode, StdLineNode, DCLi
                                  SwitchNode, SVCNode, SSCNode, TCSCNode,
                                  VSCNode)
 from lib.auxiliary import (NodeMovedCmd, StatusMessageUnsaved,StatusFileName,
-                           simulate_ESC_key, four_ports_on_buses,
+                           four_ports_on_buses,
                            check_new_version, show_WIP)
 from ui.dialogs import (bus_dialog, choose_line_dialog, line_dialog,
                         stdline_dialog,
@@ -659,8 +659,6 @@ class ElectricalGraph(NodeGraph):
 
                 if full_file_path:
                     pp.to_json(self.net, full_file_path)
-                else:
-                    simulate_ESC_key()
             
             elif dialog.option=='pickle':
                 init_file_path = os.path.join(dir_path, f'{self.net.name}.p')
@@ -671,8 +669,6 @@ class ElectricalGraph(NodeGraph):
 
                 if full_file_path:
                     pp.to_pickle(self.net, full_file_path)
-                else:
-                    simulate_ESC_key()
 
             elif dialog.option=='excel':
                 init_file_path = os.path.join(dir_path, f'{self.net.name}.xlsx')
@@ -683,8 +679,6 @@ class ElectricalGraph(NodeGraph):
 
                 if full_file_path:
                     pp.to_excel(self.net, full_file_path, include_empty_tables=False)
-                else:
-                    simulate_ESC_key()
 
         
         dialog.finished.connect(dialog_closed)
@@ -736,8 +730,6 @@ class ElectricalGraph(NodeGraph):
             self.message_unsaved.hide()
             _, file_name = os.path.split(full_file_path)
             self.set_file_name_status(file_name[:-4])
-        else:
-            simulate_ESC_key()
 
     def open_session(self):
         """
@@ -762,7 +754,6 @@ class ElectricalGraph(NodeGraph):
                                           defaultButton=QtWidgets.QMessageBox.No)
 
             if button_response!=QtWidgets.QMessageBox.Yes:
-                simulate_ESC_key()
                 return
             
             for node in self.all_nodes():
@@ -845,8 +836,6 @@ class ElectricalGraph(NodeGraph):
                 
             
 
-        simulate_ESC_key()
-
         self.update_widgets_properties()
         self.update_tooltips()
 
@@ -865,7 +854,6 @@ class ElectricalGraph(NodeGraph):
                                         defaultButton=QtWidgets.QMessageBox.No)
 
         if button_response!=QtWidgets.QMessageBox.Yes:
-            simulate_ESC_key()
             return
 
         for node in self.all_nodes():
@@ -5343,13 +5331,11 @@ class ElectricalGraph(NodeGraph):
                     node.set_selected(True)
                     self.fit_to_selection()
                     self.main_window.toolBox.setCurrentIndex(0)
-                    simulate_ESC_key()
                     # if node.type_=='BusNode.BusNode':
                     #     four_ports_on_buses(node)
                     self.update_bus_ports()
 
             self.viewer().setFocus()
-            simulate_ESC_key()
         
         dialog.finished.connect(dialog_closed)
         self.disable_main_window()

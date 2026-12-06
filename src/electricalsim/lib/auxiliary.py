@@ -71,39 +71,6 @@ def show_WIP(window_parent):
     QtWidgets.QMessageBox.warning(window_parent, title, text_content)
 
 
-def simulate_ESC_key():
-    """
-    Simulate the press and release of ESC key.
-    
-    This is used for avoiding freezes due to a Qt error with
-    open/save dialogs (workaround).
-    """
-    from pynput.keyboard import Key, Controller  # lazy import
-    keyboard = Controller()
-    keyboard.press(Key.esc)
-    keyboard.release(Key.esc)
-    
-
-def simulate_H_key():
-    """
-    Simulate the press and release of H key.
-    """
-    from pynput.keyboard import Controller  # lazy import
-    keyboard = Controller()
-    keyboard.press('h')
-    keyboard.release('h')
-
-
-def simulate_V_key():
-    """
-    Simulate the press and release of V key.
-    """
-    from pynput.keyboard import Controller  # lazy import
-    keyboard = Controller()
-    keyboard.press('v')
-    keyboard.release('v')
-
-
 def egs_path():
     """
     Returns the EGS installation path (directory).

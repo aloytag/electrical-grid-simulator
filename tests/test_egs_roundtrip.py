@@ -99,8 +99,7 @@ def test_egs_roundtrip():
             with patch.object(QtWidgets.QFileDialog, 'getOpenFileName',
                               return_value=(session_path, '')), \
                  patch.object(QtWidgets.QMessageBox, 'warning',
-                              return_value=QtWidgets.QMessageBox.Yes), \
-                 patch.object(eg, 'simulate_ESC_key', lambda: None):
+                              return_value=QtWidgets.QMessageBox.Yes):
                 graph.open_session()
 
             # Restored state:
