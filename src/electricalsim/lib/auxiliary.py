@@ -837,10 +837,10 @@ def add_opening_animation(dialog, pos_final, size_ratio=0.4, pos_init=None,
     dialog.anim2.setDuration(duration)
 
     dialog.anim3 = QtCore.QPropertyAnimation(dialog, b"windowOpacity")
-    dialog.anim3.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    dialog.anim3.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
     dialog.anim3.setStartValue(0.0)
     dialog.anim3.setEndValue(1.0)
-    dialog.anim3.setDuration(duration)
+    dialog.anim3.setDuration(duration + 300)
 
     dialog.anim_group = QtCore.QParallelAnimationGroup()
     dialog.anim_group.addAnimation(dialog.anim)
