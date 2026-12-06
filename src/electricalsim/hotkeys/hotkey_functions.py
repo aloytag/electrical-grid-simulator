@@ -86,9 +86,9 @@ def delete_nodes(graph):
         graph.session_change_warning()
     for node in selected:
         if node.type_ in ('BusNode.BusNode', 'BusDCNode.BusDCNode'):
-            if node._type=='BusNode.BusNode':
+            if node.type_=='BusNode.BusNode':
                 graph.remove_bus(node)
-            elif node._type=='BusDCNode.BusDCNode':
+            elif node.type_=='BusDCNode.BusDCNode':
                 graph.remove_bus_dc(node)
             inputs = list(node.connected_input_nodes().values())[0]
             outputs = list(node.connected_output_nodes().values())[0]
