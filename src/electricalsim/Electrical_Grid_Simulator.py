@@ -7,12 +7,11 @@ import importlib
 
 from PySide6.QtUiTools import QUiLoader
 from PySide6 import QtWidgets, QtGui, QtCore
-import qdarktheme2  # Always import after Qt
 import qtawesome as qta
 
 from lib.electricalGraph import ElectricalGraph
 from lib.table_widget import TableWidgetWithMenu
-from lib.auxiliary import QVLine, QMainWindow2, return_config,\
+from lib.auxiliary import QVLine, QMainWindow2, \
                           open_egs_website, open_pandapower_documentation,\
                           open_shortcuts, open_components_documentation
 from lib.calculations import Run_PF
@@ -24,24 +23,26 @@ if sys.version_info < (3, 10):
 else:
     from importlib.metadata import entry_points
 
-APP_ID = 'ar.utnfrsf.egs'
+from egs_bootstrap import APP_ID  # noqa: F401  (kept for backwards compatibility)
 
 
-def main():
+def main(app=None, splash=None, config=None, config_file_path=None):
     """
     Execute the Electrical Grid Simulator (GUI).
+
+    All arguments are optional. When they are not given (e.g. when this
+    module is imported and called directly), the application and the splash
+    screen are created here, after the heavy imports. egs_launcher.main()
+    passes them prebuilt, so the splash screen is already visible while the
+    heavy imports run.
     """
     directory = os.path.dirname(__file__)
     os.chdir(directory)
-    
-    # Reading the config file:
-    config, config_file_path = return_config(directory)
-    
-    # qdarktheme2.enable_hi_dpi()
-    # app = QtWidgets.QApplication(sys.argv)
-    # theme = config['general']['theme']
-    # if theme in ('dark', 'light', 'auto'):
-    #     qdarktheme2.setup_theme(theme)
+
+    if app is None:
+        # Legacy path: create the application and splash screen here.
+        from egs_bootstrap import create_app_and_splash
+        app, splash, config, config_file_path = create_app_and_splash(directory)
     
     ui_file = os.path.join(directory, 'ui', 'main_window.ui')
     ui_file_ = QtCore.QFile(ui_file)
@@ -49,42 +50,6 @@ def main():
     loader = QUiLoader()
     # main_window = loader.load(ui_file_)
     # window = QMainWindow2(main_window)
-
-    qdarktheme2.enable_hi_dpi()
-    app = QtWidgets.QApplication(sys.argv)
-    app.setDesktopFileName(APP_ID)
-
-    # Better font for flatpak app:
-    directory_split = directory.split(sep='/')
-    if ('app' in directory_split) and directory_split.index('app')==1:
-        font = QtGui.QFont()
-        font.setWeight(QtGui.QFont.Weight.Normal)
-        font.setFamily('Ubuntu')
-        font.setPixelSize(14)
-        font.setHintingPreference(QtGui.QFont.HintingPreference.PreferVerticalHinting)
-        app.setFont(font)
-
-    icon_splash_svg = os.path.join(directory, 'icons', 'splash_screen.svg')
-    data_splash = None
-    with open(icon_splash_svg, 'r') as banner:
-        data_splash = banner.read().replace('&lt;VERSION&gt;', VERSION)
-        directory_splash2, _ = os.path.split(config_file_path)
-        icon_splash_svg2 = os.path.join(directory_splash2, 'egs_splash_screen.svg')
-        banner2 = open(icon_splash_svg2, 'w')
-        banner2.write(data_splash)
-        banner2.close()
-
-        pixmap_splash = QtGui.QPixmap(icon_splash_svg2)
-        splash = QtWidgets.QSplashScreen(pixmap_splash)
-        splash.setWindowFlag(QtCore.Qt.WindowType.WindowStaysOnTopHint, True)
-        splash.setWindowFlag(QtCore.Qt.WindowType.FramelessWindowHint, True)
-
-        splash.show()
-        app.processEvents()
-
-    theme = config['general']['theme']
-    if theme in ('dark', 'light', 'auto'):
-        qdarktheme2.setup_theme(theme, additional_qss="QToolTip { border: 0px; }")
 
     main_window = loader.load(ui_file_)
     window = QMainWindow2(main_window)
@@ -662,7 +627,7 @@ def main():
     app.processEvents()
 
     # splash.finish(window)
-    if data_splash is not None:
+    if splash is not None:
         # QtCore.QTimer.singleShot(2000, splash, splash.close)
         # QtCore.QTimer.singleShot(5000, lambda: splash.finish(window))
         QtCore.QTimer.singleShot(2000, lambda: (splash.finish(graph.main_window), graph.main_window.show()))

@@ -50,4 +50,4 @@ license = {text = "MIT"}
 egs-create-shortcut = "electricalsim.egs_create_shortcut:create_shortcut"
 
 [project.gui-scripts]
-egs = "electricalsim.Electrical_Grid_Simulator:main"
+egs = "electricalsim.egs_launcher:main"
