@@ -55,11 +55,16 @@ def return_qtwindow(path_ui_file):
     return window
 
 
-def _load_dialog_file(ui_filename):
+def _load_dialog_file(ui_path):
     """
-    Load a Qt widget from a .ui file located in the ui directory.
+    Load a Qt widget from a .ui file.
+
+    ui_path: a bare .ui filename (resolved against the ui directory) or an
+    absolute path.
     """
-    ui_file_ = QtCore.QFile(os.path.join(directory, ui_filename))
+    if not os.path.isabs(ui_path):
+        ui_path = os.path.join(directory, ui_path)
+    ui_file_ = QtCore.QFile(ui_path)
     ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
     loader = QUiLoader()
     return loader.load(ui_file_)
