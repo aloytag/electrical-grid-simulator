@@ -120,3 +120,18 @@ node-level regression.
 (3) remove_bus_dc now dedupes node_switch_connected() results (a switch on
 more than one port was deleted twice, crashing with a model KeyError).
 Committed as 9457512.
+L14: Native reviews of the T5 work (smaller candidates after the accumulated
+cc6cc3f..HEAD range stopped at preflight with lens_context_budget_exceeded;
+7f87d5a stays unreviewed per L12): lineage review-9b1e35f1fbf7e39d (T5,
+9457512..bd36e7f, medium tier, risk/readability/reliability) APPROVED with
+8 advisory findings (add_spin_widget widget_type param actually takes an
+instance; QSpinBoxWrapper tap_pos/Tap defaults implicitly load-bearing for
+trafo classes; FlippableNodeMixin is a concrete base, not a protocol;
+connected_to_network name reads boolean but returns a count and a portless
+node raises instead of returning 0; dump tool embeds slot-probe failures as
+data instead of failing hard and has no stored baseline/assertions). Lineage
+review-134fce6319d02135 (faa2e52..HEAD, medium tier, risk/reliability)
+APPROVED with 3 advisory findings (membership assertion no longer pins
+switch multiplicity/ordering; dump tool gives no automated CI protection;
+slot probe swallows wiring regressions as data). All informational, no
+corrections; both acknowledgements burned (approved authority consumed).
