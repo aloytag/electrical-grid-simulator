@@ -10,7 +10,8 @@ import asyncio
 import numpy as np
 from PySide6 import QtGui, QtWidgets, QtCore
 import pandapower as pp
-from pandapower.toolbox import drop_elements
+from pandapower.toolbox import drop_buses, drop_elements, drop_elements_simple, \
+                              drop_lines, drop_trafos
 from desktop_notifier import Icon, Urgency, DesktopNotifierSync
 
 import qtawesome as qta
@@ -5271,7 +5272,7 @@ class ElectricalGraph(NodeGraph):
         
         bus_index = node.get_property('bus_index')
         if bus_index in self.net.bus.index:
-            pp.drop_buses(self.net, [bus_index])
+            drop_buses(self.net, [bus_index])
 
     def remove_bus_dc(self, node):
         """
@@ -5301,7 +5302,7 @@ class ElectricalGraph(NodeGraph):
         if not line_row.empty:
             line_index = line_row.index[0]
             if line_index in self.net.line.index:
-                pp.drop_lines(self.net, [line_index])
+                drop_lines(self.net, [line_index])
 
     def remove_dcline(self, node):
         """
@@ -5350,7 +5351,7 @@ class ElectricalGraph(NodeGraph):
         if not trafo_row.empty:
             transformer_index = trafo_row.index[0]
             if transformer_index in self.net.trafo.index:
-                pp.drop_trafos(self.net, [transformer_index], table='trafo')
+                drop_trafos(self.net, [transformer_index], table='trafo')
 
     def remove_trafo3w(self, node, directly_removed=True):
         """
@@ -5367,7 +5368,7 @@ class ElectricalGraph(NodeGraph):
         if not trafo_row.empty:
             transformer_index = trafo_row.index[0]
             if transformer_index in self.net.trafo3w.index:
-                pp.drop_trafos(self.net, [transformer_index], table='trafo3w')
+                drop_trafos(self.net, [transformer_index], table='trafo3w')
 
     def remove_gen(self, node):
         """
@@ -5454,7 +5455,7 @@ class ElectricalGraph(NodeGraph):
         if not load_row.empty:
             load_index = node.get_property('load_index')
             if load_index is not None:
-                pp.drop_elements_simple(self.net, 'load', load_index)
+                drop_elements_simple(self.net, 'load', load_index)
 
     def remove_aload(self, node):
         """
@@ -5466,7 +5467,7 @@ class ElectricalGraph(NodeGraph):
         if not load_row.empty:
             load_index = node.get_property('load_index')
             if load_index is not None:
-                pp.drop_elements_simple(self.net, 'asymmetric_load', load_index)
+                drop_elements_simple(self.net, 'asymmetric_load', load_index)
 
     def remove_shunt(self, node):
         """
@@ -5478,7 +5479,7 @@ class ElectricalGraph(NodeGraph):
         if not shunt_row.empty:
             shunt_index = node.get_property('shunt_index')
             if shunt_index is not None:
-                pp.drop_elements_simple(self.net, 'shunt', shunt_index)
+                drop_elements_simple(self.net, 'shunt', shunt_index)
 
     def remove_motor(self, node):
         """
@@ -5490,7 +5491,7 @@ class ElectricalGraph(NodeGraph):
         if not motor_row.empty:
             motor_index = node.get_property('motor_index')
             if motor_index is not None:
-                pp.drop_elements_simple(self.net, 'motor', motor_index)
+                drop_elements_simple(self.net, 'motor', motor_index)
 
     def remove_ward(self, node):
         """
@@ -5502,7 +5503,7 @@ class ElectricalGraph(NodeGraph):
         if not ward_row.empty:
             ward_index = node.get_property('ward_index')
             if ward_index is not None:
-                pp.drop_elements_simple(self.net, 'ward', ward_index)
+                drop_elements_simple(self.net, 'ward', ward_index)
 
     def remove_xward(self, node):
         """
@@ -5514,7 +5515,7 @@ class ElectricalGraph(NodeGraph):
         if not xward_row.empty:
             ward_index = node.get_property('ward_index')
             if ward_index is not None:
-                pp.drop_elements_simple(self.net, 'xward', ward_index)
+                drop_elements_simple(self.net, 'xward', ward_index)
 
     def remove_storage(self, node):
         """
@@ -5526,7 +5527,7 @@ class ElectricalGraph(NodeGraph):
         if not storage_row.empty:
             storage_index = node.get_property('storage_index')
             if storage_index is not None and storage_index in self.net.storage.index:
-                pp.drop_elements_simple(self.net, 'storage', storage_index)
+                drop_elements_simple(self.net, 'storage', storage_index)
 
     def remove_svc(self, node):
         """
@@ -5538,7 +5539,7 @@ class ElectricalGraph(NodeGraph):
         if not svc_row.empty:
             svc_index = node.get_property('svc_index')
             if svc_index is not None:
-                pp.drop_elements_simple(self.net, 'svc', svc_index)
+                drop_elements_simple(self.net, 'svc', svc_index)
 
     def remove_ssc(self, node):
         """
@@ -5550,7 +5551,7 @@ class ElectricalGraph(NodeGraph):
         if not ssc_row.empty:
             ssc_index = node.get_property('ssc_index')
             if ssc_index is not None:
-                pp.drop_elements_simple(self.net, 'ssc', ssc_index)
+                drop_elements_simple(self.net, 'ssc', ssc_index)
 
     def remove_tcsc(self, node):
         """
@@ -5562,7 +5563,7 @@ class ElectricalGraph(NodeGraph):
         if not tcsc_row.empty:
             tcsc_index = node.get_property('tcsc_index')
             if tcsc_index is not None:
-                pp.drop_elements_simple(self.net, 'tcsc', tcsc_index)
+                drop_elements_simple(self.net, 'tcsc', tcsc_index)
 
     def remove_vsc(self, node):
         """
@@ -5574,7 +5575,7 @@ class ElectricalGraph(NodeGraph):
         if not vsc_row.empty:
             vsc_index = node.get_property('vsc_index')
             if vsc_index is not None:
-                pp.drop_elements_simple(self.net, 'vsc', vsc_index)
+                drop_elements_simple(self.net, 'vsc', vsc_index)
 
     def remove_switch(self, node, directly_removed=True):
         """
@@ -5585,7 +5586,7 @@ class ElectricalGraph(NodeGraph):
         switch_index = node.get_property('switch_index')
         if switch_index is not None:
             if switch_index in self.net.switch.index:
-                pp.drop_elements_simple(self.net, 'switch', switch_index)
+                drop_elements_simple(self.net, 'switch', switch_index)
         
         if directly_removed:
             lines = node.node_line_connected()
