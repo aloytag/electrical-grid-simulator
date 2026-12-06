@@ -92,3 +92,8 @@ AttributeError input_port2 - BusDCNode.node_switch_connected() summed the
 4-port BusNode's secondary ports (commented out in BusDC). Fixed: use only
 input_port/output_port. Regression test added (switch attached + full
 remove_bus_dc flow). All tests + boot smoke green.
+L12: Native review of 7f87d5a stopped at preflight (lens_context_budget_exceeded:
+the ~950-line re-indentation inflates the diff beyond the reviewer context
+budget). Maintainer decision: leave this exact candidate unreviewed; the test
+suite (round-trip + options harness + boot smoke) covers it. Future smaller
+commits get reviewed normally.
