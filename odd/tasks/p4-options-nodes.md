@@ -135,3 +135,15 @@ APPROVED with 3 advisory findings (membership assertion no longer pins
 switch multiplicity/ordering; dump tool gives no automated CI protection;
 slot probe swallows wiring regressions as data). All informational, no
 corrections; both acknowledgements burned (approved authority consumed).
+L15: MAINTAINER DECISION + FIX (switches on DC buses): pandapower 3.x has no
+DC-side switch support (no switch table for net.bus_dc; 'todo if dc switches
+are added' in its build_bus.py) and create_switch validates the bus against
+net.bus, so a DC-bus index could silently attach a switch to an unrelated AC
+bus with the same index. Options A (guard) / B (decorative switch) /
+C (simulate DC switching) / D (document only) presented; maintainer chose A:
+includes_switch() now rejects BusDC node_bus with a clear QMessageBox and
+creates neither a SwitchNode nor a net element. Legacy-session switches
+attached at graph level still get cleaned up by remove_bus_dc (remove_switch
+tolerates a missing net element). Regression test added; the BusDC removal
+test now wires a legacy-style switch at graph level instead of stubbing
+create_switch.

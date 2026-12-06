@@ -1421,6 +1421,19 @@ class ElectricalGraph(NodeGraph):
                 * bus_left (boolean): True if connection is BUS-SWITCH-ELEMENT
                                       False if connection is ELEMENT-SWITCH-BUS
         """
+        # pandapower 3.x has no switch support on the DC side: net.bus_dc has
+        # no switch table and its power flow defers DC switches to a future
+        # release (see the 'todo if dc switches are added' note in pandapower's
+        # build_bus.py). create_switch also validates the bus against net.bus,
+        # so a DC-bus index could silently attach the switch to an unrelated
+        # AC bus with the same index. Reject DC-bus switches explicitly.
+        if node_bus.type_ == 'BusDCNode.BusDCNode':
+            title = 'Adding a switch'
+            text_content = ('Switches on DC buses are not supported yet: pandapower '
+                            'does not implement switches for its DC network model '
+                            '(net.bus_dc).')
+            QtWidgets.QMessageBox.critical(self.main_window, title, text_content)
+            return
         pos0 = node_bus.pos()
         pos1 = node_element.pos()
         coordinates = [ (pos0[0] + pos1[0])*0.5, (pos0[1] + pos1[1])*0.5 ]

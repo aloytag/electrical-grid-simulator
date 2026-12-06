@@ -269,9 +269,7 @@ def test_bus_dc_switch_connected_and_removal():
     exist on the 4-port BusNode, crashing DC-bus deletion)."""
     from test_egs_roundtrip import build_graph
 
-    from unittest.mock import patch
-
-    import lib.electricalGraph as eg
+    from test_egs_roundtrip import build_graph
 
     graph = build_graph()
     # add_bus_dc (not a bare create_node): only that flow creates the
@@ -282,28 +280,57 @@ def test_bus_dc_switch_connected_and_removal():
     assert node.node_switch_connected() == []  # no ports2, no crash
 
     # With a switch attached (the real deletion flow: remove_bus_dc calls
-    # node_switch_connected before dropping the bus).
-    # Known app-level gap (pre-existing, out of scope here): pandapower 3.x
-    # keeps DC buses in the separate net.bus_dc table, so pp.create_switch
-    # cannot attach a switch element to a DC bus index. This test pins the
-    # node-level behavior, so the network element creation is stubbed.
-    with patch.object(eg.pp, 'create_switch', return_value=0):
-        graph.includes_switch(bus=node.get_property('bus_index'),
-                              node_bus=node,
-                              element=node.get_property('bus_index'),
-                              et='b', node_element=node,
-                              port_number_element=0, bus_left=True)
-    switch = graph.all_nodes()[-1]
+    # node_switch_connected before dropping the bus). The guard in
+    # includes_switch() rejects new Switch-DC-bus attachments (pandapower 3.x
+    # has no DC-side switch support), so this mimics a switch that survived
+    # from a legacy session: wired at graph level, without a net element.
+    switch = graph.create_node('SwitchNode.SwitchNode', name='Switch 0',
+                               pos=(0, 0), push_undo=False)
+    switch.set_input(0, node.output(0), push_undo=False)
+    switch.set_output(0, node.input(0), push_undo=False)
     assert switch.type_ == 'SwitchNode.SwitchNode'
-    # Same bus is both endpoints in this harness, so the switch shows up on
-    # the input and the output port (same as with the 4-port BusNode).
+    # Same bus is both endpoints here, so the switch shows up on the input
+    # and the output port (same as with the 4-port BusNode).
     assert switch in node.node_switch_connected()
 
     graph.remove_bus_dc(node)  # must not raise
     assert node.get_property('bus_index') not in graph.net.bus_dc.index
 
 
+def test_switch_on_dc_bus_is_rejected():
+    """Attaching a switch to a DC bus must be rejected with a clear message
+    and must create neither a SwitchNode nor a net.switch row.
+
+    pandapower 3.x has no DC-side switch support (net.bus_dc has no switch
+    table), and create_switch validates the bus against net.bus, so without
+    this guard a DC-bus index could silently attach the switch to an
+    unrelated AC bus with the same index."""
+    from unittest.mock import patch
+
+    import test_egs_roundtrip as rt
+
+    graph = rt.build_graph()
+    graph.add_bus_dc()
+    node = graph.all_nodes()[-1]
+    n_switch_nodes_before = sum(1 for n in graph.all_nodes()
+                                if n.type_ == 'SwitchNode.SwitchNode')
+
+    with patch('lib.electricalGraph.QtWidgets.QMessageBox.critical') as mock_crit:
+        graph.includes_switch(bus=node.get_property('bus_index'),
+                              node_bus=node,
+                              element=node.get_property('bus_index'),
+                              et='b', node_element=node,
+                              port_number_element=0, bus_left=True)
+    assert mock_crit.called  # user gets an explicit explanation
+
+    n_switch_nodes_after = sum(1 for n in graph.all_nodes()
+                               if n.type_ == 'SwitchNode.SwitchNode')
+    assert n_switch_nodes_after == n_switch_nodes_before
+    assert graph.net.switch.empty
+
+
 if __name__ == '__main__':
     test_options_write_node_properties_to_net()
     test_bus_dc_switch_connected_and_removal()
+    test_switch_on_dc_bus_is_rejected()
     print('OK')
