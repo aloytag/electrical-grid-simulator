@@ -40,6 +40,13 @@ def test_dialog_factories():
         line = dialogs.line_dialog()
         assert line is not None
 
+        # Absolute paths must be accepted as-is by _load_dialog_file
+        # (the dual-mode contract: bare names resolve against the ui
+        # directory, absolute paths are used verbatim):
+        abs_dialog = dialogs._load_dialog_file(
+            os.path.join(os.path.join(SRC, 'ui'), 'line_dialog.ui'))
+        assert abs_dialog is not None
+
         # Animated choose-dialogs (they need a parent window exposing
         # 'centralwidget' for the slide-in animation, like the real main window):
         parent = QtWidgets.QMainWindow()
@@ -48,8 +55,11 @@ def test_dialog_factories():
         assert choose_line is not None
         choose_trafo = dialogs.choose_transformer_dialog(parent)
         assert choose_trafo is not None
-    finally:
+    except Exception:
+        # Tear down the shared module-level QApplication only on the
+        # failure path, so a future pytest run sharing it is not affected:
         app.quit()
+        raise
 
 
 if __name__ == '__main__':

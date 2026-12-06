@@ -513,12 +513,12 @@ class BusDCNode(BaseNode2):
         """
         switches = []
         in_dict = self.connected_input_nodes()
-        inputs_nodes = in_dict[self.input_port] + in_dict[self.input_port2]
+        inputs_nodes = in_dict[self.input_port]
         for node in inputs_nodes:
             if node.type_=='SwitchNode.SwitchNode':
                 switches.append(node)
         out_dict = self.connected_output_nodes()
-        outputs_nodes = out_dict[self.output_port] + out_dict[self.output_port2]
+        outputs_nodes = out_dict[self.output_port]
         for node in outputs_nodes:
             if node.type_=='SwitchNode.SwitchNode':
                 switches.append(node)

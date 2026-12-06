@@ -2673,397 +2673,207 @@ class ElectricalGraph(NodeGraph):
                         # print(self.net.line)
 
 
-            # Adding DC line to pandapower network
-            if node_from.type_=='DCLineNode.DCLineNode' and node_to.type_=='BusDCNode.BusDCNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        line_index = pp.create_dcline(self.net, from_bus=bus_index_from,
-                                        to_bus=bus_index_to,
-                                        p_mw=node_from.get_property('p_mw'),
-                                        loss_percent=node_from.get_property('loss_percent'),
-                                        loss_mw=node_from.get_property('loss_mw'),
-                                        vm_from_pu=node_from.get_property('vm_from_pu'),
-                                        vm_to_pu=node_from.get_property('vm_to_pu'),
-                                        name=node_from.name(),
-                                        in_service=not node_from.disabled(),
-                                        max_p_mw=node_from.get_property('max_p_mw'),
-                                        min_q_from_mvar=node_from.get_property('min_q_from_mvar'),
-                                        min_q_to_mvar=node_from.get_property('min_q_to_mvar'),
-                                        max_q_from_mvar=node_from.get_property('max_q_from_mvar'),
-                                        max_q_to_mvar=node_from.get_property('max_q_to_mvar'))
-                        try:
-                            node_from.create_property('line_index', line_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('line_index', line_index, push_undo=False)
-                        # print(self.net.dcline)
+    # Adding DC line to pandapower network
+        if node_from.type_=='DCLineNode.DCLineNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    line_index = pp.create_dcline(self.net, from_bus=bus_index_from,
+                                    to_bus=bus_index_to,
+                                    p_mw=node_from.get_property('p_mw'),
+                                    loss_percent=node_from.get_property('loss_percent'),
+                                    loss_mw=node_from.get_property('loss_mw'),
+                                    vm_from_pu=node_from.get_property('vm_from_pu'),
+                                    vm_to_pu=node_from.get_property('vm_to_pu'),
+                                    name=node_from.name(),
+                                    in_service=not node_from.disabled(),
+                                    max_p_mw=node_from.get_property('max_p_mw'),
+                                    min_q_from_mvar=node_from.get_property('min_q_from_mvar'),
+                                    min_q_to_mvar=node_from.get_property('min_q_to_mvar'),
+                                    max_q_from_mvar=node_from.get_property('max_q_from_mvar'),
+                                    max_q_to_mvar=node_from.get_property('max_q_to_mvar'))
+                    try:
+                        node_from.create_property('line_index', line_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('line_index', line_index, push_undo=False)
+                    # print(self.net.dcline)
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='DCLineNode.DCLineNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        line_index = pp.create_dcline(self.net, from_bus=bus_index_from,
-                                        to_bus=bus_index_to,
-                                        p_mw=node_to.get_property('p_mw'),
-                                        loss_percent=node_to.get_property('loss_percent'),
-                                        loss_mw=node_to.get_property('loss_mw'),
-                                        vm_from_pu=node_to.get_property('vm_from_pu'),
-                                        vm_to_pu=node_to.get_property('vm_to_pu'),
-                                        name=node_to.name(),
-                                        in_service=not node_to.disabled(),
-                                        max_p_mw=node_to.get_property('max_p_mw'),
-                                        min_q_from_mvar=node_to.get_property('min_q_from_mvar'),
-                                        min_q_to_mvar=node_to.get_property('min_q_to_mvar'),
-                                        max_q_from_mvar=node_to.get_property('max_q_from_mvar'),
-                                        max_q_to_mvar=node_to.get_property('max_q_to_mvar'))
-                        try:
-                            node_to.create_property('line_index', line_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('line_index', line_index, push_undo=False)
-                        # print(self.net.dcline)
-
-
-            # Adding impedance to pandapower network
-            if node_from.type_=='ImpedanceNode.ImpedanceNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        impedance_index = pp.create_impedance(self.net, from_bus=bus_index_from,
-                                                to_bus=bus_index_to,
-                                                rft_pu=node_from.get_property('rft_pu'),
-                                                xft_pu=node_from.get_property('xft_pu'),
-                                                sn_mva=node_from.get_property('sn_mva'),
-                                                rtf_pu=node_from.get_property('rtf_pu'),
-                                                xtf_pu=node_from.get_property('xtf_pu'),
-                                                name=node_from.name(),
-                                                in_service=not node_from.disabled(),
-                                                rft0_pu=node_from.get_property('rft0_pu'),
-                                                xft0_pu=node_from.get_property('xft0_pu'),
-                                                rtf0_pu=node_from.get_property('rtf0_pu'),
-                                                xtf0_pu=node_from.get_property('xtf0_pu'))
-                        try:
-                            node_from.create_property('impedance_index', impedance_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('impedance_index', impedance_index, push_undo=False)
-                        # print(self.net.impedance)
-
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='ImpedanceNode.ImpedanceNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        impedance_index = pp.create_impedance(self.net, from_bus=bus_index_from,
-                                                to_bus=bus_index_to,
-                                                rft_pu=node_to.get_property('rft_pu'),
-                                                xft_pu=node_to.get_property('xft_pu'),
-                                                sn_mva=node_to.get_property('sn_mva'),
-                                                rtf_pu=node_to.get_property('rtf_pu'),
-                                                xtf_pu=node_to.get_property('xtf_pu'),
-                                                name=node_to.name(),
-                                                in_service=not node_to.disabled(),
-                                                rft0_pu=node_to.get_property('rft0_pu'),
-                                                xft0_pu=node_to.get_property('xft0_pu'),
-                                                rtf0_pu=node_to.get_property('rtf0_pu'),
-                                                xtf0_pu=node_to.get_property('xtf0_pu'))
-                        try:
-                            node_to.create_property('impedance_index', impedance_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('impedance_index', impedance_index, push_undo=False)
-                        # print(self.net.impedance)
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='DCLineNode.DCLineNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    line_index = pp.create_dcline(self.net, from_bus=bus_index_from,
+                                    to_bus=bus_index_to,
+                                    p_mw=node_to.get_property('p_mw'),
+                                    loss_percent=node_to.get_property('loss_percent'),
+                                    loss_mw=node_to.get_property('loss_mw'),
+                                    vm_from_pu=node_to.get_property('vm_from_pu'),
+                                    vm_to_pu=node_to.get_property('vm_to_pu'),
+                                    name=node_to.name(),
+                                    in_service=not node_to.disabled(),
+                                    max_p_mw=node_to.get_property('max_p_mw'),
+                                    min_q_from_mvar=node_to.get_property('min_q_from_mvar'),
+                                    min_q_to_mvar=node_to.get_property('min_q_to_mvar'),
+                                    max_q_from_mvar=node_to.get_property('max_q_from_mvar'),
+                                    max_q_to_mvar=node_to.get_property('max_q_to_mvar'))
+                    try:
+                        node_to.create_property('line_index', line_index)
+                    except errors.NodePropertyError:
+                        node_to.set_property('line_index', line_index, push_undo=False)
+                    # print(self.net.dcline)
 
 
-            # Adding 2w-transformer to pandapower network
-            if node_from.type_=='TrafoNode.TrafoNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        transformer_index = pp.create_transformer_from_parameters(self.net,
-                                                hv_bus=bus_index_from,
-                                                lv_bus=bus_index_to,
-                                                sn_mva=node_from.get_property('sn_mva'),
-                                                vn_hv_kv=node_from.get_property('vn_hv_kv'),
-                                                vn_lv_kv=node_from.get_property('vn_lv_kv'),
-                                                vkr_percent=node_from.get_property('vkr_percent'),
-                                                vk_percent=node_from.get_property('vk_percent'),
-                                                pfe_kw=node_from.get_property('pfe_kw'),
-                                                i0_percent=node_from.get_property('i0_percent'),
-                                                shift_degree=node_from.get_property('shift_degree'),
-                                                tap_side=node_from.get_property('tap_side'),
-                                                tap_neutral=node_from.get_property('tap_neutral'),
-                                                tap_max=node_from.get_property('tap_max'),
-                                                tap_min=node_from.get_property('tap_min'),
-                                                tap_step_percent=node_from.get_property('tap_step_percent'),
-                                                tap_step_degree=node_from.get_property('tap_step_degree'),
-                                                tap_pos=node_from.get_property('tap_pos'),
-                                                tap_phase_shifter=node_from.get_property('tap_phase_shifter'),
-                                                in_service=not node_from.disabled(),
-                                                name=node_from.name(),
-                                                vector_group=node_from.get_property('vector_group'),
-                                                max_loading_percent=node_from.get_property('max_loading_percent'),
-                                                parallel=node_from.get_property('parallel'),
-                                                df=node_from.get_property('df'),
-                                                vk0_percent=node_from.get_property('vk0_percent'),
-                                                vkr0_percent=node_from.get_property('vkr0_percent'),
-                                                mag0_percent=node_from.get_property('mag0_percent'),
-                                                mag0_rx=node_from.get_property('mag0_rx'),
-                                                si0_hv_partial=node_from.get_property('si0_hv_partial'),
-                                                oltc=node_from.get_property('oltc'),
-                                                xn_ohm=node_from.get_property('xn_ohm'))
-                        try:
-                            node_from.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('transformer_index', transformer_index, push_undo=False)
-                        # print(self.net.trafo)
+        # Adding impedance to pandapower network
+        if node_from.type_=='ImpedanceNode.ImpedanceNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    impedance_index = pp.create_impedance(self.net, from_bus=bus_index_from,
+                                            to_bus=bus_index_to,
+                                            rft_pu=node_from.get_property('rft_pu'),
+                                            xft_pu=node_from.get_property('xft_pu'),
+                                            sn_mva=node_from.get_property('sn_mva'),
+                                            rtf_pu=node_from.get_property('rtf_pu'),
+                                            xtf_pu=node_from.get_property('xtf_pu'),
+                                            name=node_from.name(),
+                                            in_service=not node_from.disabled(),
+                                            rft0_pu=node_from.get_property('rft0_pu'),
+                                            xft0_pu=node_from.get_property('xft0_pu'),
+                                            rtf0_pu=node_from.get_property('rtf0_pu'),
+                                            xtf0_pu=node_from.get_property('xtf0_pu'))
+                    try:
+                        node_from.create_property('impedance_index', impedance_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('impedance_index', impedance_index, push_undo=False)
+                    # print(self.net.impedance)
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='TrafoNode.TrafoNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        transformer_index = pp.create_transformer_from_parameters(self.net,
-                                                hv_bus=bus_index_from,
-                                                lv_bus=bus_index_to,
-                                                sn_mva=node_to.get_property('sn_mva'),
-                                                vn_hv_kv=node_to.get_property('vn_hv_kv'),
-                                                vn_lv_kv=node_to.get_property('vn_lv_kv'),
-                                                vkr_percent=node_to.get_property('vkr_percent'),
-                                                vk_percent=node_to.get_property('vk_percent'),
-                                                pfe_kw=node_to.get_property('pfe_kw'),
-                                                i0_percent=node_to.get_property('i0_percent'),
-                                                shift_degree=node_to.get_property('shift_degree'),
-                                                tap_side=node_to.get_property('tap_side'),
-                                                tap_neutral=node_to.get_property('tap_neutral'),
-                                                tap_max=node_to.get_property('tap_max'),
-                                                tap_min=node_to.get_property('tap_min'),
-                                                tap_step_percent=node_to.get_property('tap_step_percent'),
-                                                tap_step_degree=node_to.get_property('tap_step_degree'),
-                                                tap_pos=node_to.get_property('tap_pos'),
-                                                tap_phase_shifter=node_to.get_property('tap_phase_shifter'),
-                                                in_service=not node_to.disabled(),
-                                                name=node_to.name(),
-                                                vector_group=node_to.get_property('vector_group'),
-                                                max_loading_percent=node_to.get_property('max_loading_percent'),
-                                                parallel=node_to.get_property('parallel'),
-                                                df=node_to.get_property('df'),
-                                                vk0_percent=node_to.get_property('vk0_percent'),
-                                                vkr0_percent=node_to.get_property('vkr0_percent'),
-                                                mag0_percent=node_to.get_property('mag0_percent'),
-                                                mag0_rx=node_to.get_property('mag0_rx'),
-                                                si0_hv_partial=node_to.get_property('si0_hv_partial'),
-                                                oltc=node_to.get_property('oltc'),
-                                                xn_ohm=node_to.get_property('xn_ohm'))
-                        try:
-                            node_to.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('transformer_index', transformer_index, push_undo=False)
-                        # print(self.net.trafo)
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='ImpedanceNode.ImpedanceNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    impedance_index = pp.create_impedance(self.net, from_bus=bus_index_from,
+                                            to_bus=bus_index_to,
+                                            rft_pu=node_to.get_property('rft_pu'),
+                                            xft_pu=node_to.get_property('xft_pu'),
+                                            sn_mva=node_to.get_property('sn_mva'),
+                                            rtf_pu=node_to.get_property('rtf_pu'),
+                                            xtf_pu=node_to.get_property('xtf_pu'),
+                                            name=node_to.name(),
+                                            in_service=not node_to.disabled(),
+                                            rft0_pu=node_to.get_property('rft0_pu'),
+                                            xft0_pu=node_to.get_property('xft0_pu'),
+                                            rtf0_pu=node_to.get_property('rtf0_pu'),
+                                            xtf0_pu=node_to.get_property('xtf0_pu'))
+                    try:
+                        node_to.create_property('impedance_index', impedance_index)
+                    except errors.NodePropertyError:
+                        node_to.set_property('impedance_index', impedance_index, push_undo=False)
+                    # print(self.net.impedance)
 
 
-            # Adding standard standard 2w-transformer to pandapower network
-            if node_from.type_=='StdTrafoNode.StdTrafoNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        transformer_index = pp.create_transformer(self.net,
-                                                hv_bus=bus_index_from,
-                                                lv_bus=bus_index_to,
-                                                std_type=node_from.get_property('std_type'),
-                                                tap_pos=node_from.get_property('tap_pos'),
-                                                in_service=not node_from.disabled(),
-                                                name=node_from.name(),
-                                                max_loading_percent=node_from.get_property('max_loading_percent'),
-                                                parallel=node_from.get_property('parallel'),
-                                                df=node_from.get_property('df'),
-                                                vk0_percent=node_from.get_property('vk0_percent'),
-                                                vkr0_percent=node_from.get_property('vkr0_percent'),
-                                                mag0_percent=node_from.get_property('mag0_percent'),
-                                                mag0_rx=node_from.get_property('mag0_rx'),
-                                                si0_hv_partial=node_from.get_property('si0_hv_partial'),
-                                                xn_ohm=node_from.get_property('xn_ohm'))
-                        try:
-                            node_from.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('transformer_index', transformer_index)
-                        # print(self.net.trafo)
+        # Adding 2w-transformer to pandapower network
+        if node_from.type_=='TrafoNode.TrafoNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    transformer_index = pp.create_transformer_from_parameters(self.net,
+                                            hv_bus=bus_index_from,
+                                            lv_bus=bus_index_to,
+                                            sn_mva=node_from.get_property('sn_mva'),
+                                            vn_hv_kv=node_from.get_property('vn_hv_kv'),
+                                            vn_lv_kv=node_from.get_property('vn_lv_kv'),
+                                            vkr_percent=node_from.get_property('vkr_percent'),
+                                            vk_percent=node_from.get_property('vk_percent'),
+                                            pfe_kw=node_from.get_property('pfe_kw'),
+                                            i0_percent=node_from.get_property('i0_percent'),
+                                            shift_degree=node_from.get_property('shift_degree'),
+                                            tap_side=node_from.get_property('tap_side'),
+                                            tap_neutral=node_from.get_property('tap_neutral'),
+                                            tap_max=node_from.get_property('tap_max'),
+                                            tap_min=node_from.get_property('tap_min'),
+                                            tap_step_percent=node_from.get_property('tap_step_percent'),
+                                            tap_step_degree=node_from.get_property('tap_step_degree'),
+                                            tap_pos=node_from.get_property('tap_pos'),
+                                            tap_phase_shifter=node_from.get_property('tap_phase_shifter'),
+                                            in_service=not node_from.disabled(),
+                                            name=node_from.name(),
+                                            vector_group=node_from.get_property('vector_group'),
+                                            max_loading_percent=node_from.get_property('max_loading_percent'),
+                                            parallel=node_from.get_property('parallel'),
+                                            df=node_from.get_property('df'),
+                                            vk0_percent=node_from.get_property('vk0_percent'),
+                                            vkr0_percent=node_from.get_property('vkr0_percent'),
+                                            mag0_percent=node_from.get_property('mag0_percent'),
+                                            mag0_rx=node_from.get_property('mag0_rx'),
+                                            si0_hv_partial=node_from.get_property('si0_hv_partial'),
+                                            oltc=node_from.get_property('oltc'),
+                                            xn_ohm=node_from.get_property('xn_ohm'))
+                    try:
+                        node_from.create_property('transformer_index', transformer_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('transformer_index', transformer_index, push_undo=False)
+                    # print(self.net.trafo)
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='StdTrafoNode.StdTrafoNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        transformer_index = pp.create_transformer(self.net,
-                                                hv_bus=bus_index_from,
-                                                lv_bus=bus_index_to,
-                                                std_type=node_to.get_property('std_type'),
-                                                tap_pos=node_to.get_property('tap_pos'),
-                                                in_service=not node_to.disabled(),
-                                                name=node_to.name(),
-                                                max_loading_percent=node_to.get_property('max_loading_percent'),
-                                                parallel=node_to.get_property('parallel'),
-                                                df=node_to.get_property('df'),
-                                                vk0_percent=node_to.get_property('vk0_percent'),
-                                                vkr0_percent=node_to.get_property('vkr0_percent'),
-                                                mag0_percent=node_to.get_property('mag0_percent'),
-                                                mag0_rx=node_to.get_property('mag0_rx'),
-                                                si0_hv_partial=node_to.get_property('si0_hv_partial'),
-                                                xn_ohm=node_to.get_property('xn_ohm'))
-                        try:
-                            node_to.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('transformer_index', transformer_index)
-                        # print(self.net.trafo)
-
-
-            # Adding 3w-transformer to pandapower network
-            if node_from.type_=='Trafo3wNode.Trafo3wNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    if type_=='BusNode.BusNode' and node_from.connected_to_network():
-                        outputs_connected = node_from.connected_output_nodes()
-                        list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
-                        list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
-                        bus_index_hv = n.get_property('bus_index')
-                        bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
-                        bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
-                        transformer_index = pp.create_transformer3w_from_parameters(self.net,
-                                                hv_bus=bus_index_hv,
-                                                mv_bus=bus_index_mv,
-                                                lv_bus=bus_index_lv,
-                                                sn_hv_mva=node_from.get_property('sn_hv_mva'),
-                                                sn_mv_mva=node_from.get_property('sn_mv_mva'),
-                                                sn_lv_mva=node_from.get_property('sn_lv_mva'),
-                                                vn_hv_kv=node_from.get_property('vn_hv_kv'),
-                                                vn_mv_kv=node_from.get_property('vn_hv_kv'),
-                                                vn_lv_kv=node_from.get_property('vn_lv_kv'),
-                                                vkr_hv_percent=node_from.get_property('vkr_hv_percent'),
-                                                vkr_mv_percent=node_from.get_property('vkr_mv_percent'),
-                                                vkr_lv_percent=node_from.get_property('vkr_lv_percent'),
-                                                vk_hv_percent=node_from.get_property('vk_hv_percent'),
-                                                vk_mv_percent=node_from.get_property('vk_mv_percent'),
-                                                vk_lv_percent=node_from.get_property('vk_lv_percent'),
-                                                pfe_kw=node_from.get_property('pfe_kw'),
-                                                i0_percent=node_from.get_property('i0_percent'),
-                                                shift_mv_degree=node_from.get_property('shift_mv_degree'),
-                                                shift_lv_degree=node_from.get_property('shift_lv_degree'),
-                                                tap_side=node_from.get_property('tap_side'),
-                                                tap_neutral=node_from.get_property('tap_neutral'),
-                                                tap_max=node_from.get_property('tap_max'),
-                                                tap_min=node_from.get_property('tap_min'),
-                                                tap_step_percent=node_from.get_property('tap_step_percent'),
-                                                tap_step_degree=node_from.get_property('tap_step_degree'),
-                                                tap_pos=node_from.get_property('tap_pos'),
-                                                tap_at_star_point=(True if node_from.get_property('tap_at_star_point')=='True'
-                                                                   else False),
-                                                in_service=not node_from.disabled(),
-                                                name=node_from.name(),
-                                                vector_group=node_from.get_property('vector_group'),
-                                                max_loading_percent=node_from.get_property('max_loading_percent'),
-                                                vk0_hv_percent=node_from.get_property('vk0_hv_percent'),
-                                                vk0_mv_percent=node_from.get_property('vk0_mv_percent'),
-                                                vk0_lv_percent=node_from.get_property('vk0_lv_percent'),
-                                                vkr0_hv_percent=node_from.get_property('vkr0_hv_percent'),
-                                                vkr0_mv_percent=node_from.get_property('vkr0_mv_percent'),
-                                                vkr0_lv_percent=node_from.get_property('vkr0_lv_percent'))
-                        try:
-                            node_from.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('transformer_index', transformer_index, push_undo=False)
-                        # print(self.net.trafo3w)
-
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='Trafo3wNode.Trafo3wNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==2:
-                    if not node_to.connected_to_network():
-                        return
-                    list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
-                    list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
-
-                    bus_index_hv = node_from.get_property('bus_index')
-                    bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
-                    bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
-                    transformer_index = pp.create_transformer3w_from_parameters(self.net,
-                                            hv_bus=bus_index_hv,
-                                            mv_bus=bus_index_mv,
-                                            lv_bus=bus_index_lv,
-                                            sn_hv_mva=node_to.get_property('sn_hv_mva'),
-                                            sn_mv_mva=node_to.get_property('sn_mv_mva'),
-                                            sn_lv_mva=node_to.get_property('sn_lv_mva'),
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='TrafoNode.TrafoNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    transformer_index = pp.create_transformer_from_parameters(self.net,
+                                            hv_bus=bus_index_from,
+                                            lv_bus=bus_index_to,
+                                            sn_mva=node_to.get_property('sn_mva'),
                                             vn_hv_kv=node_to.get_property('vn_hv_kv'),
-                                            vn_mv_kv=node_to.get_property('vn_hv_kv'),
                                             vn_lv_kv=node_to.get_property('vn_lv_kv'),
-                                            vkr_hv_percent=node_to.get_property('vkr_hv_percent'),
-                                            vkr_mv_percent=node_to.get_property('vkr_mv_percent'),
-                                            vkr_lv_percent=node_to.get_property('vkr_lv_percent'),
-                                            vk_hv_percent=node_to.get_property('vk_hv_percent'),
-                                            vk_mv_percent=node_to.get_property('vk_mv_percent'),
-                                            vk_lv_percent=node_to.get_property('vk_lv_percent'),
+                                            vkr_percent=node_to.get_property('vkr_percent'),
+                                            vk_percent=node_to.get_property('vk_percent'),
                                             pfe_kw=node_to.get_property('pfe_kw'),
                                             i0_percent=node_to.get_property('i0_percent'),
-                                            shift_mv_degree=node_to.get_property('shift_mv_degree'),
-                                            shift_lv_degree=node_to.get_property('shift_lv_degree'),
+                                            shift_degree=node_to.get_property('shift_degree'),
                                             tap_side=node_to.get_property('tap_side'),
                                             tap_neutral=node_to.get_property('tap_neutral'),
                                             tap_max=node_to.get_property('tap_max'),
@@ -3071,593 +2881,949 @@ class ElectricalGraph(NodeGraph):
                                             tap_step_percent=node_to.get_property('tap_step_percent'),
                                             tap_step_degree=node_to.get_property('tap_step_degree'),
                                             tap_pos=node_to.get_property('tap_pos'),
-                                            tap_at_star_point=(True if node_to.get_property('tap_at_star_point')=='True'
-                                                               else False),
+                                            tap_phase_shifter=node_to.get_property('tap_phase_shifter'),
                                             in_service=not node_to.disabled(),
                                             name=node_to.name(),
                                             vector_group=node_to.get_property('vector_group'),
                                             max_loading_percent=node_to.get_property('max_loading_percent'),
-                                            vk0_hv_percent=node_to.get_property('vk0_hv_percent'),
-                                            vk0_mv_percent=node_to.get_property('vk0_mv_percent'),
-                                            vk0_lv_percent=node_to.get_property('vk0_lv_percent'),
-                                            vkr0_hv_percent=node_to.get_property('vkr0_hv_percent'),
-                                            vkr0_mv_percent=node_to.get_property('vkr0_mv_percent'),
-                                            vkr0_lv_percent=node_to.get_property('vkr0_lv_percent'))
+                                            parallel=node_to.get_property('parallel'),
+                                            df=node_to.get_property('df'),
+                                            vk0_percent=node_to.get_property('vk0_percent'),
+                                            vkr0_percent=node_to.get_property('vkr0_percent'),
+                                            mag0_percent=node_to.get_property('mag0_percent'),
+                                            mag0_rx=node_to.get_property('mag0_rx'),
+                                            si0_hv_partial=node_to.get_property('si0_hv_partial'),
+                                            oltc=node_to.get_property('oltc'),
+                                            xn_ohm=node_to.get_property('xn_ohm'))
                     try:
                         node_to.create_property('transformer_index', transformer_index)
                     except errors.NodePropertyError:
                         node_to.set_property('transformer_index', transformer_index, push_undo=False)
-                    # print(self.net.trafo3w)
+                    # print(self.net.trafo)
 
 
-            # Adding standard 3w-transformer to pandapower network
-            if node_from.type_=='StdTrafo3wNode.StdTrafo3wNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    if type_=='BusNode.BusNode' and node_from.connected_to_network():
-                        outputs_connected = node_from.connected_output_nodes()
-                        list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
-                        list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
-                        bus_index_hv = n.get_property('bus_index')
-                        bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
-                        bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
-                        transformer_index = pp.create_transformer3w(self.net,
-                                                hv_bus=bus_index_hv,
-                                                mv_bus=bus_index_mv,
-                                                lv_bus=bus_index_lv,
-                                                std_type=node_from.get_property('std_type'),
-                                                tap_pos=node_from.get_property('tap_pos'),
-                                                tap_at_star_point=(True if node_from.get_property('tap_at_star_point')=='True'
-                                                                   else False),
-                                                in_service=not node_from.disabled(),
-                                                name=node_from.name(),
-                                                max_loading_percent=node_from.get_property('max_loading_percent'))
-                        try:
-                            node_from.create_property('transformer_index', transformer_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('transformer_index', transformer_index, push_undo=False)
-                        # print(self.net.trafo3w)
+        # Adding standard standard 2w-transformer to pandapower network
+        if node_from.type_=='StdTrafoNode.StdTrafoNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    transformer_index = pp.create_transformer(self.net,
+                                            hv_bus=bus_index_from,
+                                            lv_bus=bus_index_to,
+                                            std_type=node_from.get_property('std_type'),
+                                            tap_pos=node_from.get_property('tap_pos'),
+                                            in_service=not node_from.disabled(),
+                                            name=node_from.name(),
+                                            max_loading_percent=node_from.get_property('max_loading_percent'),
+                                            parallel=node_from.get_property('parallel'),
+                                            df=node_from.get_property('df'),
+                                            vk0_percent=node_from.get_property('vk0_percent'),
+                                            vkr0_percent=node_from.get_property('vkr0_percent'),
+                                            mag0_percent=node_from.get_property('mag0_percent'),
+                                            mag0_rx=node_from.get_property('mag0_rx'),
+                                            si0_hv_partial=node_from.get_property('si0_hv_partial'),
+                                            xn_ohm=node_from.get_property('xn_ohm'))
+                    try:
+                        node_from.create_property('transformer_index', transformer_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('transformer_index', transformer_index)
+                    # print(self.net.trafo)
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='StdTrafo3wNode.StdTrafo3wNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==2:
-                    if not node_to.connected_to_network():
-                        return
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='StdTrafoNode.StdTrafoNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    transformer_index = pp.create_transformer(self.net,
+                                            hv_bus=bus_index_from,
+                                            lv_bus=bus_index_to,
+                                            std_type=node_to.get_property('std_type'),
+                                            tap_pos=node_to.get_property('tap_pos'),
+                                            in_service=not node_to.disabled(),
+                                            name=node_to.name(),
+                                            max_loading_percent=node_to.get_property('max_loading_percent'),
+                                            parallel=node_to.get_property('parallel'),
+                                            df=node_to.get_property('df'),
+                                            vk0_percent=node_to.get_property('vk0_percent'),
+                                            vkr0_percent=node_to.get_property('vkr0_percent'),
+                                            mag0_percent=node_to.get_property('mag0_percent'),
+                                            mag0_rx=node_to.get_property('mag0_rx'),
+                                            si0_hv_partial=node_to.get_property('si0_hv_partial'),
+                                            xn_ohm=node_to.get_property('xn_ohm'))
+                    try:
+                        node_to.create_property('transformer_index', transformer_index)
+                    except errors.NodePropertyError:
+                        node_to.set_property('transformer_index', transformer_index)
+                    # print(self.net.trafo)
+
+
+        # Adding 3w-transformer to pandapower network
+        if node_from.type_=='Trafo3wNode.Trafo3wNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                if type_=='BusNode.BusNode' and node_from.connected_to_network():
+                    outputs_connected = node_from.connected_output_nodes()
                     list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
                     list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
+                    bus_index_hv = n.get_property('bus_index')
+                    bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
+                    bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
+                    transformer_index = pp.create_transformer3w_from_parameters(self.net,
+                                            hv_bus=bus_index_hv,
+                                            mv_bus=bus_index_mv,
+                                            lv_bus=bus_index_lv,
+                                            sn_hv_mva=node_from.get_property('sn_hv_mva'),
+                                            sn_mv_mva=node_from.get_property('sn_mv_mva'),
+                                            sn_lv_mva=node_from.get_property('sn_lv_mva'),
+                                            vn_hv_kv=node_from.get_property('vn_hv_kv'),
+                                            vn_mv_kv=node_from.get_property('vn_hv_kv'),
+                                            vn_lv_kv=node_from.get_property('vn_lv_kv'),
+                                            vkr_hv_percent=node_from.get_property('vkr_hv_percent'),
+                                            vkr_mv_percent=node_from.get_property('vkr_mv_percent'),
+                                            vkr_lv_percent=node_from.get_property('vkr_lv_percent'),
+                                            vk_hv_percent=node_from.get_property('vk_hv_percent'),
+                                            vk_mv_percent=node_from.get_property('vk_mv_percent'),
+                                            vk_lv_percent=node_from.get_property('vk_lv_percent'),
+                                            pfe_kw=node_from.get_property('pfe_kw'),
+                                            i0_percent=node_from.get_property('i0_percent'),
+                                            shift_mv_degree=node_from.get_property('shift_mv_degree'),
+                                            shift_lv_degree=node_from.get_property('shift_lv_degree'),
+                                            tap_side=node_from.get_property('tap_side'),
+                                            tap_neutral=node_from.get_property('tap_neutral'),
+                                            tap_max=node_from.get_property('tap_max'),
+                                            tap_min=node_from.get_property('tap_min'),
+                                            tap_step_percent=node_from.get_property('tap_step_percent'),
+                                            tap_step_degree=node_from.get_property('tap_step_degree'),
+                                            tap_pos=node_from.get_property('tap_pos'),
+                                            tap_at_star_point=(True if node_from.get_property('tap_at_star_point')=='True'
+                                                               else False),
+                                            in_service=not node_from.disabled(),
+                                            name=node_from.name(),
+                                            vector_group=node_from.get_property('vector_group'),
+                                            max_loading_percent=node_from.get_property('max_loading_percent'),
+                                            vk0_hv_percent=node_from.get_property('vk0_hv_percent'),
+                                            vk0_mv_percent=node_from.get_property('vk0_mv_percent'),
+                                            vk0_lv_percent=node_from.get_property('vk0_lv_percent'),
+                                            vkr0_hv_percent=node_from.get_property('vkr0_hv_percent'),
+                                            vkr0_mv_percent=node_from.get_property('vkr0_mv_percent'),
+                                            vkr0_lv_percent=node_from.get_property('vkr0_lv_percent'))
+                    try:
+                        node_from.create_property('transformer_index', transformer_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('transformer_index', transformer_index, push_undo=False)
+                    # print(self.net.trafo3w)
 
-                    bus_index_hv = node_from.get_property('bus_index')
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='Trafo3wNode.Trafo3wNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==2:
+                if not node_to.connected_to_network():
+                    return
+                list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
+                list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
+
+                bus_index_hv = node_from.get_property('bus_index')
+                bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
+                bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
+                transformer_index = pp.create_transformer3w_from_parameters(self.net,
+                                        hv_bus=bus_index_hv,
+                                        mv_bus=bus_index_mv,
+                                        lv_bus=bus_index_lv,
+                                        sn_hv_mva=node_to.get_property('sn_hv_mva'),
+                                        sn_mv_mva=node_to.get_property('sn_mv_mva'),
+                                        sn_lv_mva=node_to.get_property('sn_lv_mva'),
+                                        vn_hv_kv=node_to.get_property('vn_hv_kv'),
+                                        vn_mv_kv=node_to.get_property('vn_hv_kv'),
+                                        vn_lv_kv=node_to.get_property('vn_lv_kv'),
+                                        vkr_hv_percent=node_to.get_property('vkr_hv_percent'),
+                                        vkr_mv_percent=node_to.get_property('vkr_mv_percent'),
+                                        vkr_lv_percent=node_to.get_property('vkr_lv_percent'),
+                                        vk_hv_percent=node_to.get_property('vk_hv_percent'),
+                                        vk_mv_percent=node_to.get_property('vk_mv_percent'),
+                                        vk_lv_percent=node_to.get_property('vk_lv_percent'),
+                                        pfe_kw=node_to.get_property('pfe_kw'),
+                                        i0_percent=node_to.get_property('i0_percent'),
+                                        shift_mv_degree=node_to.get_property('shift_mv_degree'),
+                                        shift_lv_degree=node_to.get_property('shift_lv_degree'),
+                                        tap_side=node_to.get_property('tap_side'),
+                                        tap_neutral=node_to.get_property('tap_neutral'),
+                                        tap_max=node_to.get_property('tap_max'),
+                                        tap_min=node_to.get_property('tap_min'),
+                                        tap_step_percent=node_to.get_property('tap_step_percent'),
+                                        tap_step_degree=node_to.get_property('tap_step_degree'),
+                                        tap_pos=node_to.get_property('tap_pos'),
+                                        tap_at_star_point=(True if node_to.get_property('tap_at_star_point')=='True'
+                                                           else False),
+                                        in_service=not node_to.disabled(),
+                                        name=node_to.name(),
+                                        vector_group=node_to.get_property('vector_group'),
+                                        max_loading_percent=node_to.get_property('max_loading_percent'),
+                                        vk0_hv_percent=node_to.get_property('vk0_hv_percent'),
+                                        vk0_mv_percent=node_to.get_property('vk0_mv_percent'),
+                                        vk0_lv_percent=node_to.get_property('vk0_lv_percent'),
+                                        vkr0_hv_percent=node_to.get_property('vkr0_hv_percent'),
+                                        vkr0_mv_percent=node_to.get_property('vkr0_mv_percent'),
+                                        vkr0_lv_percent=node_to.get_property('vkr0_lv_percent'))
+                try:
+                    node_to.create_property('transformer_index', transformer_index)
+                except errors.NodePropertyError:
+                    node_to.set_property('transformer_index', transformer_index, push_undo=False)
+                # print(self.net.trafo3w)
+
+
+        # Adding standard 3w-transformer to pandapower network
+        if node_from.type_=='StdTrafo3wNode.StdTrafo3wNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                if type_=='BusNode.BusNode' and node_from.connected_to_network():
+                    outputs_connected = node_from.connected_output_nodes()
+                    list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
+                    list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
+                    bus_index_hv = n.get_property('bus_index')
                     bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
                     bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
                     transformer_index = pp.create_transformer3w(self.net,
                                             hv_bus=bus_index_hv,
                                             mv_bus=bus_index_mv,
                                             lv_bus=bus_index_lv,
-                                            std_type=node_to.get_property('std_type'),
-                                            tap_pos=node_to.get_property('tap_pos'),
-                                            tap_at_star_point=(True if node_to.get_property('tap_at_star_point')=='True'
-                                                                else False),
-                                            in_service=not node_to.disabled(),
-                                            name=node_to.name(),
-                                            max_loading_percent=node_to.get_property('max_loading_percent'))
+                                            std_type=node_from.get_property('std_type'),
+                                            tap_pos=node_from.get_property('tap_pos'),
+                                            tap_at_star_point=(True if node_from.get_property('tap_at_star_point')=='True'
+                                                               else False),
+                                            in_service=not node_from.disabled(),
+                                            name=node_from.name(),
+                                            max_loading_percent=node_from.get_property('max_loading_percent'))
                     try:
-                        node_to.create_property('transformer_index', transformer_index)
+                        node_from.create_property('transformer_index', transformer_index)
                     except errors.NodePropertyError:
-                        node_to.set_property('transformer_index', transformer_index, push_undo=False)
+                        node_from.set_property('transformer_index', transformer_index, push_undo=False)
                     # print(self.net.trafo3w)
 
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='StdTrafo3wNode.StdTrafo3wNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==2:
+                if not node_to.connected_to_network():
+                    return
+                list_of_output_connected_nodes_mv = list(outputs_connected.values())[0]
+                list_of_output_connected_nodes_lv = list(outputs_connected.values())[1]
 
-            # Adding a generator to pandapower network
-            if node_to.type_=='GenNode.GenNode' and node_from.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_from.type_=='GenNode.GenNode' and node_to.type_=='BusNode.BusNode':
-                bus = node_to.get_property('bus_index')
-                gen_index = pp.create_gen(self.net, bus=bus,
-                                          p_mw=node_from.get_property('p_mw'),
-                                          vm_pu=node_from.get_property('vm_pu'),
-                                          sn_mva=node_from.get_property('sn_mva'),
-                                          scaling=node_from.get_property('scaling'),
-                                          slack_weight=node_from.get_property('slack_weight'),
-                                          vn_kv=node_from.get_property('vn_kv'),
-                                          xdss_pu=node_from.get_property('xdss_pu'),
-                                          rdss_ohm=node_from.get_property('rdss_ohm'),
-                                          cos_phi=node_from.get_property('cos_phi'),
-                                          controllable=node_from.get_property('controllable'),
-                                          name=node_from.name(),
-                                          in_service=not node_from.disabled(),
-                                          max_p_mw=node_from.get_property('max_p_mw'),
-                                          min_p_mw=node_from.get_property('min_p_mw'),
-                                          max_q_mvar=node_from.get_property('max_q_mvar'),
-                                          min_q_mvar=node_from.get_property('min_q_mvar'),
-                                          min_vm_pu=node_from.get_property('min_vm_pu'),
-                                          max_vm_pu=node_from.get_property('max_vm_pu'))
+                bus_index_hv = node_from.get_property('bus_index')
+                bus_index_mv = list_of_output_connected_nodes_mv[0].get_property('bus_index')
+                bus_index_lv = list_of_output_connected_nodes_lv[0].get_property('bus_index')
+                transformer_index = pp.create_transformer3w(self.net,
+                                        hv_bus=bus_index_hv,
+                                        mv_bus=bus_index_mv,
+                                        lv_bus=bus_index_lv,
+                                        std_type=node_to.get_property('std_type'),
+                                        tap_pos=node_to.get_property('tap_pos'),
+                                        tap_at_star_point=(True if node_to.get_property('tap_at_star_point')=='True'
+                                                            else False),
+                                        in_service=not node_to.disabled(),
+                                        name=node_to.name(),
+                                        max_loading_percent=node_to.get_property('max_loading_percent'))
                 try:
-                    node_from.create_property('gen_index', gen_index)
+                    node_to.create_property('transformer_index', transformer_index)
                 except errors.NodePropertyError:
-                    node_from.set_property('gen_index', gen_index, push_undo=False)
+                    node_to.set_property('transformer_index', transformer_index, push_undo=False)
+                # print(self.net.trafo3w)
 
 
-            # Adding a static generator to pandapower network
-            if node_to.type_=='SGenNode.SGenNode' and node_from.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_from.type_=='SGenNode.SGenNode' and node_to.type_=='BusNode.BusNode':
-                # print(node_from.connected_output_nodes())
-                bus = node_to.get_property('bus_index')
-                gen_type = node_from.get_property('generator_type')
-                gen_index = pp.create_sgen(self.net, bus=bus,
-                                           p_mw=node_from.get_property('p_mw'),
-                                           q_mvar=node_from.get_property('q_mvar'),
-                                           sn_mva=node_from.get_property('sn_mva'),
-                                           scaling=node_from.get_property('scaling'),
-                                           type=node_from.get_property('type'),
-                                           kappa=node_from.get_property('k'),
-                                           rx=node_from.get_property('rx'),
-                                           generator_type=(None if gen_type=='None' else gen_type),
-                                           lrc_pu=node_from.get_property('lrc_pu'),
-                                           max_ik_ka=node_from.get_property('max_ik_ka'),
-                                           controllable=node_from.get_property('controllable'),
-                                           name=node_from.name(),
-                                           in_service=not node_from.disabled(),
-                                           max_p_mw=node_from.get_property('max_p_mw'),
-                                           min_p_mw=node_from.get_property('min_p_mw'),
-                                           max_q_mvar=node_from.get_property('max_q_mvar'),
-                                           min_q_mvar=node_from.get_property('min_q_mvar'),
-                                           current_source=node_from.get_property('current_source'),
-                                           max_vm_pu=node_from.get_property('max_vm_pu'))
-                try:
-                    node_from.create_property('gen_index', gen_index)
-                except errors.NodePropertyError:
-                    node_from.set_property('gen_index', gen_index, push_undo=False)
-                # print(self.net.sgen)
+        # Adding a generator to pandapower network
+        if node_to.type_=='GenNode.GenNode' and node_from.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_from.type_=='GenNode.GenNode' and node_to.type_=='BusNode.BusNode':
+            bus = node_to.get_property('bus_index')
+            gen_index = pp.create_gen(self.net, bus=bus,
+                                      p_mw=node_from.get_property('p_mw'),
+                                      vm_pu=node_from.get_property('vm_pu'),
+                                      sn_mva=node_from.get_property('sn_mva'),
+                                      scaling=node_from.get_property('scaling'),
+                                      slack_weight=node_from.get_property('slack_weight'),
+                                      vn_kv=node_from.get_property('vn_kv'),
+                                      xdss_pu=node_from.get_property('xdss_pu'),
+                                      rdss_ohm=node_from.get_property('rdss_ohm'),
+                                      cos_phi=node_from.get_property('cos_phi'),
+                                      controllable=node_from.get_property('controllable'),
+                                      name=node_from.name(),
+                                      in_service=not node_from.disabled(),
+                                      max_p_mw=node_from.get_property('max_p_mw'),
+                                      min_p_mw=node_from.get_property('min_p_mw'),
+                                      max_q_mvar=node_from.get_property('max_q_mvar'),
+                                      min_q_mvar=node_from.get_property('min_q_mvar'),
+                                      min_vm_pu=node_from.get_property('min_vm_pu'),
+                                      max_vm_pu=node_from.get_property('max_vm_pu'))
+            try:
+                node_from.create_property('gen_index', gen_index)
+            except errors.NodePropertyError:
+                node_from.set_property('gen_index', gen_index, push_undo=False)
 
 
-            # Adding an asymmetric static generator to pandapower network
-            if node_to.type_=='ASGenNode.ASGenNode' and node_from.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_from.type_=='ASGenNode.ASGenNode' and node_to.type_=='BusNode.BusNode':
-                # print(node_from.connected_output_nodes())
-                bus = node_to.get_property('bus_index')
-                gen_index = pp.create_asymmetric_sgen(self.net, bus=bus,
-                                        p_a_mw=node_from.get_property('p_a_mw'),
-                                        q_a_mvar=node_from.get_property('q_a_mvar'),
-                                        p_b_mw=node_from.get_property('p_b_mw'),
-                                        q_b_mvar=node_from.get_property('q_b_mvar'),
-                                        p_c_mw=node_from.get_property('p_c_mw'),
-                                        q_c_mvar=node_from.get_property('q_c_mvar'),
-                                        sn_mva=node_from.get_property('sn_mva'),
-                                        scaling=node_from.get_property('scaling'),
-                                        type=node_from.get_property('type'),
-                                        name=node_from.name(),
-                                        in_service=not node_from.disabled())
-                try:
-                    node_from.create_property('gen_index', gen_index)
-                except errors.NodePropertyError:
-                    node_from.set_property('gen_index', gen_index, push_undo=False)
-                # print(self.net.asymmetric_sgen)
+        # Adding a static generator to pandapower network
+        if node_to.type_=='SGenNode.SGenNode' and node_from.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_from.type_=='SGenNode.SGenNode' and node_to.type_=='BusNode.BusNode':
+            # print(node_from.connected_output_nodes())
+            bus = node_to.get_property('bus_index')
+            gen_type = node_from.get_property('generator_type')
+            gen_index = pp.create_sgen(self.net, bus=bus,
+                                       p_mw=node_from.get_property('p_mw'),
+                                       q_mvar=node_from.get_property('q_mvar'),
+                                       sn_mva=node_from.get_property('sn_mva'),
+                                       scaling=node_from.get_property('scaling'),
+                                       type=node_from.get_property('type'),
+                                       kappa=node_from.get_property('k'),
+                                       rx=node_from.get_property('rx'),
+                                       generator_type=(None if gen_type=='None' else gen_type),
+                                       lrc_pu=node_from.get_property('lrc_pu'),
+                                       max_ik_ka=node_from.get_property('max_ik_ka'),
+                                       controllable=node_from.get_property('controllable'),
+                                       name=node_from.name(),
+                                       in_service=not node_from.disabled(),
+                                       max_p_mw=node_from.get_property('max_p_mw'),
+                                       min_p_mw=node_from.get_property('min_p_mw'),
+                                       max_q_mvar=node_from.get_property('max_q_mvar'),
+                                       min_q_mvar=node_from.get_property('min_q_mvar'),
+                                       current_source=node_from.get_property('current_source'),
+                                       max_vm_pu=node_from.get_property('max_vm_pu'))
+            try:
+                node_from.create_property('gen_index', gen_index)
+            except errors.NodePropertyError:
+                node_from.set_property('gen_index', gen_index, push_undo=False)
+            # print(self.net.sgen)
 
 
-            # Adding an external grid to pandapower network
-            if node_to.type_=='ExtGridNode.ExtGridNode' and node_from.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_from.type_=='ExtGridNode.ExtGridNode' and node_to.type_=='BusNode.BusNode':
-                # print(node_from.connected_output_nodes())
-                bus = node_to.get_property('bus_index')
-                grid_index = pp.create_ext_grid(self.net, bus=bus,
-                                vm_pu=node_from.get_property('vm_pu'),
-                                va_degree=node_from.get_property('va_degree'),
-                                s_sc_max_mva=node_from.get_property('s_sc_max_mva'),
-                                s_sc_min_mva=node_from.get_property('s_sc_min_mva'),
-                                slack_weight=node_from.get_property('slack_weight'),
-                                rx_max=node_from.get_property('rx_max'),
-                                rx_min=node_from.get_property('rx_min'),
-                                r0x0_max=node_from.get_property('r0x0_max'),
-                                x0x_max=node_from.get_property('x0x_max'),
-                                controllable=node_from.get_property('controllable'),
-                                name=node_from.name(),
-                                in_service=not node_from.disabled(),
-                                max_p_mw=node_from.get_property('max_p_mw'),
-                                min_p_mw=node_from.get_property('min_p_mw'),
-                                max_q_mvar=node_from.get_property('max_q_mvar'),
-                                min_q_mvar=node_from.get_property('min_q_mvar'))
-                try:
-                    node_from.create_property('grid_index', grid_index)
-                except errors.NodePropertyError:
-                    node_from.set_property('grid_index', grid_index, push_undo=False)
-                # print(self.net.ext_grid)
+        # Adding an asymmetric static generator to pandapower network
+        if node_to.type_=='ASGenNode.ASGenNode' and node_from.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_from.type_=='ASGenNode.ASGenNode' and node_to.type_=='BusNode.BusNode':
+            # print(node_from.connected_output_nodes())
+            bus = node_to.get_property('bus_index')
+            gen_index = pp.create_asymmetric_sgen(self.net, bus=bus,
+                                    p_a_mw=node_from.get_property('p_a_mw'),
+                                    q_a_mvar=node_from.get_property('q_a_mvar'),
+                                    p_b_mw=node_from.get_property('p_b_mw'),
+                                    q_b_mvar=node_from.get_property('q_b_mvar'),
+                                    p_c_mw=node_from.get_property('p_c_mw'),
+                                    q_c_mvar=node_from.get_property('q_c_mvar'),
+                                    sn_mva=node_from.get_property('sn_mva'),
+                                    scaling=node_from.get_property('scaling'),
+                                    type=node_from.get_property('type'),
+                                    name=node_from.name(),
+                                    in_service=not node_from.disabled())
+            try:
+                node_from.create_property('gen_index', gen_index)
+            except errors.NodePropertyError:
+                node_from.set_property('gen_index', gen_index, push_undo=False)
+            # print(self.net.asymmetric_sgen)
 
 
-            # Adding a symmetric load to pandapower network
-            if node_from.type_=='LoadNode.LoadNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='LoadNode.LoadNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                load_index = pp.create_load(self.net, bus=bus,
+        # Adding an external grid to pandapower network
+        if node_to.type_=='ExtGridNode.ExtGridNode' and node_from.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_from.type_=='ExtGridNode.ExtGridNode' and node_to.type_=='BusNode.BusNode':
+            # print(node_from.connected_output_nodes())
+            bus = node_to.get_property('bus_index')
+            grid_index = pp.create_ext_grid(self.net, bus=bus,
+                            vm_pu=node_from.get_property('vm_pu'),
+                            va_degree=node_from.get_property('va_degree'),
+                            s_sc_max_mva=node_from.get_property('s_sc_max_mva'),
+                            s_sc_min_mva=node_from.get_property('s_sc_min_mva'),
+                            slack_weight=node_from.get_property('slack_weight'),
+                            rx_max=node_from.get_property('rx_max'),
+                            rx_min=node_from.get_property('rx_min'),
+                            r0x0_max=node_from.get_property('r0x0_max'),
+                            x0x_max=node_from.get_property('x0x_max'),
+                            controllable=node_from.get_property('controllable'),
+                            name=node_from.name(),
+                            in_service=not node_from.disabled(),
+                            max_p_mw=node_from.get_property('max_p_mw'),
+                            min_p_mw=node_from.get_property('min_p_mw'),
+                            max_q_mvar=node_from.get_property('max_q_mvar'),
+                            min_q_mvar=node_from.get_property('min_q_mvar'))
+            try:
+                node_from.create_property('grid_index', grid_index)
+            except errors.NodePropertyError:
+                node_from.set_property('grid_index', grid_index, push_undo=False)
+            # print(self.net.ext_grid)
+
+
+        # Adding a symmetric load to pandapower network
+        if node_from.type_=='LoadNode.LoadNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='LoadNode.LoadNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            load_index = pp.create_load(self.net, bus=bus,
+                            p_mw=node_to.get_property('p_mw'),
+                            q_mvar=node_to.get_property('q_mvar'),
+                            const_z_percent=node_to.get_property('const_z_percent'),
+                            const_i_percent=node_to.get_property('const_i_percent'),
+                            sn_mva=node_to.get_property('sn_mva'),
+                            scaling=node_to.get_property('scaling'),
+                            type=node_to.get_property('type'),
+                            controllable=node_to.get_property('controllable'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled(),
+                            max_p_mw=node_to.get_property('max_p_mw'),
+                            min_p_mw=node_to.get_property('min_p_mw'),
+                            max_q_mvar=node_to.get_property('max_q_mvar'),
+                            min_q_mvar=node_to.get_property('min_q_mvar'))
+            try:
+                node_to.create_property('load_index', load_index)
+            except errors.NodePropertyError:
+                node_to.set_property('load_index', load_index, push_undo=False)
+            # print(self.net.load)
+
+
+        # Adding an asymmetric load to pandapower network
+        if node_from.type_=='ALoadNode.ALoadNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='ALoadNode.ALoadNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            load_index = pp.create_asymmetric_load(self.net, bus=bus,
+                            p_a_mw=node_to.get_property('p_a_mw'),
+                            q_a_mvar=node_to.get_property('q_a_mvar'),
+                            p_b_mw=node_to.get_property('p_b_mw'),
+                            q_b_mvar=node_to.get_property('q_b_mvar'),
+                            p_c_mw=node_to.get_property('p_c_mw'),
+                            q_c_mvar=node_to.get_property('q_c_mvar'),
+                            sn_mva=node_to.get_property('sn_mva'),
+                            scaling=node_to.get_property('scaling'),
+                            type=node_to.get_property('type'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled())
+            try:
+                node_to.create_property('load_index', load_index)
+            except errors.NodePropertyError:
+                node_to.set_property('load_index', load_index, push_undo=False)
+            # print(self.net.asymmetric_load)
+
+
+        # Adding a shunt element to pandapower network
+        if node_from.type_=='ShuntNode.ShuntNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='ShuntNode.ShuntNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            shunt_index = pp.create_shunt(self.net, bus=bus,
+                            p_mw=node_to.get_property('p_mw'),
+                            q_mvar=node_to.get_property('q_mvar'),
+                            vn_kv=node_to.get_property('vn_kv'),
+                            step=node_to.get_property('step'),
+                            max_step=node_to.get_property('max_step'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled())
+            try:
+                node_to.create_property('shunt_index', shunt_index)
+            except errors.NodePropertyError:
+                node_to.set_property('shunt_index', shunt_index, push_undo=False)
+            # print(self.net.shunt)
+
+
+        # Adding a motor to pandapower network
+        if node_from.type_=='MotorNode.MotorNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='MotorNode.MotorNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            motor_index = pp.create_motor(self.net, bus=bus,
+                            pn_mech_mw=node_to.get_property('pn_mech_mw'),
+                            cos_phi=node_to.get_property('cos_phi'),
+                            efficiency_percent=node_to.get_property('efficiency_percent'),
+                            scaling=node_to.get_property('scaling'),
+                            efficiency_n_percent=node_to.get_property('efficiency_n_percent'),
+                            cos_phi_n=node_to.get_property('cos_phi_n'),
+                            vn_kv=node_to.get_property('vn_kv'),
+                            lrc_pu=node_to.get_property('lrc_pu'),
+                            rx=node_to.get_property('rx'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled())
+            try:
+                node_to.create_property('motor_index', motor_index)
+            except errors.NodePropertyError:
+                node_to.set_property('motor_index', motor_index, push_undo=False)
+            # print(self.net.motor)
+
+
+        # Adding a ward to pandapower network
+        if node_from.type_=='WardNode.WardNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='WardNode.WardNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            ward_index = pp.create_ward(self.net, bus=bus,
+                            ps_mw=node_to.get_property('ps_mw'),
+                            qs_mvar=node_to.get_property('qs_mvar'),
+                            pz_mw=node_to.get_property('pz_mw'),
+                            qz_mvar=node_to.get_property('qz_mvar'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled())
+            try:
+                node_to.create_property('ward_index', ward_index)
+            except errors.NodePropertyError:
+                node_to.set_property('ward_index', ward_index, push_undo=False)
+            # print(self.net.ward)
+
+
+        # Adding an extended ward to pandapower network
+        if node_from.type_=='XWardNode.XWardNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='XWardNode.XWardNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            ward_index = pp.create_xward(self.net, bus=bus,
+                            ps_mw=node_to.get_property('ps_mw'),
+                            qs_mvar=node_to.get_property('qs_mvar'),
+                            pz_mw=node_to.get_property('pz_mw'),
+                            qz_mvar=node_to.get_property('qz_mvar'),
+                            r_ohm=node_to.get_property('r_ohm'),
+                            x_ohm=node_to.get_property('x_ohm'),
+                            vm_pu=node_to.get_property('vm_pu'),
+                            slack_weight=node_to.get_property('slack_weight'),
+                            name=node_to.name(),
+                            in_service=not node_to.disabled())
+            try:
+                node_to.create_property('ward_index', ward_index)
+            except errors.NodePropertyError:
+                node_to.set_property('ward_index', ward_index, push_undo=False)
+            # print(self.net.xward)
+
+        
+        # Adding a storage to pandapower network
+        if node_from.type_=='StorageNode.StorageNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='StorageNode.StorageNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            storage_index = pp.create_storage(self.net, bus=bus,
                                 p_mw=node_to.get_property('p_mw'),
                                 q_mvar=node_to.get_property('q_mvar'),
-                                const_z_percent=node_to.get_property('const_z_percent'),
-                                const_i_percent=node_to.get_property('const_i_percent'),
                                 sn_mva=node_to.get_property('sn_mva'),
                                 scaling=node_to.get_property('scaling'),
-                                type=node_to.get_property('type'),
-                                controllable=node_to.get_property('controllable'),
-                                name=node_to.name(),
-                                in_service=not node_to.disabled(),
+                                max_e_mwh=node_to.get_property('max_e_mwh'),
+                                min_e_mwh=node_to.get_property('min_e_mwh'),
+                                soc_percent=node_to.get_property('soc_percent'),
                                 max_p_mw=node_to.get_property('max_p_mw'),
                                 min_p_mw=node_to.get_property('min_p_mw'),
                                 max_q_mvar=node_to.get_property('max_q_mvar'),
-                                min_q_mvar=node_to.get_property('min_q_mvar'))
-                try:
-                    node_to.create_property('load_index', load_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('load_index', load_index, push_undo=False)
-                # print(self.net.load)
-
-
-            # Adding an asymmetric load to pandapower network
-            if node_from.type_=='ALoadNode.ALoadNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='ALoadNode.ALoadNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                load_index = pp.create_asymmetric_load(self.net, bus=bus,
-                                p_a_mw=node_to.get_property('p_a_mw'),
-                                q_a_mvar=node_to.get_property('q_a_mvar'),
-                                p_b_mw=node_to.get_property('p_b_mw'),
-                                q_b_mvar=node_to.get_property('q_b_mvar'),
-                                p_c_mw=node_to.get_property('p_c_mw'),
-                                q_c_mvar=node_to.get_property('q_c_mvar'),
-                                sn_mva=node_to.get_property('sn_mva'),
-                                scaling=node_to.get_property('scaling'),
+                                min_q_mvar=node_to.get_property('min_q_mvar'),
+                                controllable=node_to.get_property('controllable'),
                                 type=node_to.get_property('type'),
                                 name=node_to.name(),
                                 in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('load_index', load_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('load_index', load_index, push_undo=False)
-                # print(self.net.asymmetric_load)
+            try:
+                node_to.create_property('storage_index', storage_index)
+            except errors.NodePropertyError:
+                node_to.set_property('storage_index', storage_index, push_undo=False)
+            # print(self.net.storage)
+        
+        
+        # Adding an SVC to pandapower network
+        if node_from.type_=='SVCNode.SVCNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='SVCNode.SVCNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            svc_index = pp.create.create_svc(self.net, bus=bus,
+                                             x_l_ohm=node_to.get_property('x_l_ohm'),
+                                             x_cvar_ohm=node_to.get_property('x_cvar_ohm'),
+                                             set_vm_pu=node_to.get_property('set_vm_pu'),
+                                             thyristor_firing_angle_degree=node_to.get_property('thyristor_firing_angle_degree'),
+                                             name=node_to.name(),
+                                             controllable=node_to.get_property('controllable'),
+                                             in_service=not node_to.disabled(),
+                                             min_angle_degree=node_to.get_property('min_angle_degree'),
+                                             max_angle_degree=node_to.get_property('max_angle_degree'))
+
+            try:
+                node_to.create_property('svc_index', svc_index)
+            except errors.NodePropertyError:
+                node_to.set_property('svc_index', svc_index, push_undo=False)
+            # print(self.net.svc)
+
+        
+        # Adding an SSC to pandapower network
+        if node_from.type_=='SSCNode.SSCNode' and node_to.type_=='BusNode.BusNode':
+            node_from_copy = node_from
+            node_to_copy = node_to
+            node_from = node_to_copy
+            node_to = node_from_copy
+        if node_to.type_=='SSCNode.SSCNode' and node_from.type_=='BusNode.BusNode':
+            # print(node_to.connected_input_nodes())
+            bus = node_from.get_property('bus_index')
+            ssc_index = pp.create.create_ssc(self.net, bus=bus,
+                                             r_ohm=node_to.get_property('r_ohm'),
+                                             x_ohm=node_to.get_property('x_ohm'),
+                                             set_vm_pu=node_to.get_property('set_vm_pu'),
+                                             vm_internal_pu=node_to.get_property('vm_internal_pu'),
+                                             va_internal_degree=node_to.get_property('va_internal_degree'),
+                                             name=node_to.name(),
+                                             controllable=node_to.get_property('controllable'),
+                                             in_service=not node_to.disabled())
+
+            try:
+                node_to.create_property('ssc_index', ssc_index)
+            except errors.NodePropertyError:
+                node_to.set_property('ssc_index', ssc_index, push_undo=False)
+            # print(self.net.ssc)
+
+        
+        # Adding a TCSC to pandapower network
+        if node_from.type_=='TCSCNode.TCSCNode' and node_to.type_=='BusNode.BusNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    tcsc_index = pp.create.create_tcsc(self.net, from_bus=bus_index_from,
+                                                       to_bus=bus_index_to,
+                                                       x_l_ohm=node_from.get_property('x_l_ohm'),
+                                                       x_cvar_ohm=node_from.get_property('x_cvar_ohm'),
+                                                       set_p_to_mw=node_from.get_property('set_p_to_mw'),
+                                                       thyristor_firing_angle_degree=node_from.get_property('thyristor_firing_angle_degree'),
+                                                       name=node_from.name(),
+                                                       controllable=node_from.get_property('controllable'),
+                                                       in_service=not node_from.disabled(),
+                                                       min_angle_degree=node_from.get_property('min_angle_degree'),
+                                                       max_angle_degree=node_from.get_property('max_angle_degree'))
+                    try:
+                        node_from.create_property('tcsc_index', tcsc_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('tcsc_index', tcsc_index, push_undo=False)
+                    # print(self.net.tcsc)
+
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='TCSCNode.TCSCNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    tcsc_index = pp.create.create_tcsc(self.net, from_bus=bus_index_from,
+                                                       to_bus=bus_index_to,
+                                                       x_l_ohm=node_to.get_property('x_l_ohm'),
+                                                       x_cvar_ohm=node_to.get_property('x_cvar_ohm'),
+                                                       set_p_to_mw=node_to.get_property('set_p_to_mw'),
+                                                       thyristor_firing_angle_degree=node_to.get_property('thyristor_firing_angle_degree'),
+                                                       name=node_to.name(),
+                                                       controllable=node_to.get_property('controllable'),
+                                                       in_service=not node_to.disabled(),
+                                                       min_angle_degree=node_to.get_property('min_angle_degree'),
+                                                       max_angle_degree=node_to.get_property('max_angle_degree'))
+                    try:
+                        node_to.create_property('tcsc_index', tcsc_index)
+                    except errors.NodePropertyError:
+                        node_to.set_property('tcsc_index', tcsc_index, push_undo=False)
+                    # print(self.net.tcsc)
 
 
-            # Adding a shunt element to pandapower network
-            if node_from.type_=='ShuntNode.ShuntNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='ShuntNode.ShuntNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                shunt_index = pp.create_shunt(self.net, bus=bus,
-                                p_mw=node_to.get_property('p_mw'),
-                                q_mvar=node_to.get_property('q_mvar'),
-                                vn_kv=node_to.get_property('vn_kv'),
-                                step=node_to.get_property('step'),
-                                max_step=node_to.get_property('max_step'),
-                                name=node_to.name(),
-                                in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('shunt_index', shunt_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('shunt_index', shunt_index, push_undo=False)
-                # print(self.net.shunt)
+        # Adding a VSC to pandapower network
+        if node_from.type_=='VSCNode.VSCNode' and node_to.type_=='BusDCNode.BusDCNode':
+            inputs_connected = node_from.connected_input_nodes()
+            # print(inputs_connected)
+            if len(inputs_connected)==1:
+                list_of_connected_nodes = list(inputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_from = n.get_property('bus_index')
+                bus_index_to = node_to.get_property('bus_index')
+                if type_=='BusNode.BusNode':
+                    vsc_index = pp.create.create_vsc(self.net, bus=bus_index_from,
+                                                       bus_dc=bus_index_to,
+                                                       r_ohm=node_from.get_property('r_ohm'),
+                                                       x_ohm=node_from.get_property('x_ohm'),
+                                                       r_dc_ohm=node_from.get_property('r_dc_ohm'),
+                                                       pl_dc_mw=node_from.get_property('pl_dc_mw'),
+                                                       control_mode_ac=node_from.get_property('control_mode_ac'),
+                                                       control_value_ac=node_from.get_property('control_value_ac'),
+                                                       control_mode_dc=node_from.get_property('control_mode_dc'),
+                                                       control_value_dc=node_from.get_property('control_value_dc'),
+                                                       name=node_from.name(),
+                                                       controllable=node_from.get_property('controllable'),
+                                                       in_service=not node_from.disabled())
+                    try:
+                        node_from.create_property('vsc_index', vsc_index)
+                    except errors.NodePropertyError:
+                        node_from.set_property('vsc_index', vsc_index, push_undo=False)
+                    # print(self.net.vsc)
 
+        elif node_from.type_=='BusNode.BusNode' and node_to.type_=='VSCNode.VSCNode':
+            outputs_connected = node_to.connected_output_nodes()
+            if len(outputs_connected)==1:
+                list_of_connected_nodes = list(outputs_connected.values())[0]
+                if not list_of_connected_nodes:
+                    return
+                n = list_of_connected_nodes[0]
+                type_ = n.type_
+                bus_index_to = n.get_property('bus_index')
+                bus_index_from = node_from.get_property('bus_index')
+                if type_=='BusDCNode.BusDCNode':
+                    vsc_index = pp.create.create_vsc(self.net, bus=bus_index_from,
+                                                       bus_dc=bus_index_to,
+                                                       r_ohm=node_to.get_property('r_ohm'),
+                                                       x_ohm=node_to.get_property('x_ohm'),
+                                                       r_dc_ohm=node_to.get_property('r_dc_ohm'),
+                                                       pl_dc_mw=node_to.get_property('pl_dc_mw'),
+                                                       control_mode_ac=node_to.get_property('control_mode_ac'),
+                                                       control_value_ac=node_to.get_property('control_value_ac'),
+                                                       control_mode_dc=node_to.get_property('control_mode_dc'),
+                                                       control_value_dc=node_to.get_property('control_value_dc'),
+                                                       name=node_to.name(),
+                                                       controllable=node_to.get_property('controllable'),
+                                                       in_service=not node_to.disabled())
+                    try:
+                        node_to.create_property('vsc_index', vsc_index)
+                    except errors.NodePropertyError:
+                        node_to.set_property('vsc_index', vsc_index, push_undo=False)
+                    # print(self.net.vsc)
 
-            # Adding a motor to pandapower network
-            if node_from.type_=='MotorNode.MotorNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='MotorNode.MotorNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                motor_index = pp.create_motor(self.net, bus=bus,
-                                pn_mech_mw=node_to.get_property('pn_mech_mw'),
-                                cos_phi=node_to.get_property('cos_phi'),
-                                efficiency_percent=node_to.get_property('efficiency_percent'),
-                                scaling=node_to.get_property('scaling'),
-                                efficiency_n_percent=node_to.get_property('efficiency_n_percent'),
-                                cos_phi_n=node_to.get_property('cos_phi_n'),
-                                vn_kv=node_to.get_property('vn_kv'),
-                                lrc_pu=node_to.get_property('lrc_pu'),
-                                rx=node_to.get_property('rx'),
-                                name=node_to.name(),
-                                in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('motor_index', motor_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('motor_index', motor_index, push_undo=False)
-                # print(self.net.motor)
+        elif node_from.type_=='VSCNode.VSCNode' and node_to.type_=='BusNode.BusNode':
+            self._on_connection_changed(disconnected=[pipe], connected=[])
+            return
 
+        elif node_from.type_=='BusDCNode.BusDCNode' and node_to.type_=='VSCNode.VSCNode':
+            self._on_connection_changed(disconnected=[pipe], connected=[])
+            return
 
-            # Adding a ward to pandapower network
-            if node_from.type_=='WardNode.WardNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='WardNode.WardNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                ward_index = pp.create_ward(self.net, bus=bus,
-                                ps_mw=node_to.get_property('ps_mw'),
-                                qs_mvar=node_to.get_property('qs_mvar'),
-                                pz_mw=node_to.get_property('pz_mw'),
-                                qz_mvar=node_to.get_property('qz_mvar'),
-                                name=node_to.name(),
-                                in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('ward_index', ward_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('ward_index', ward_index, push_undo=False)
-                # print(self.net.ward)
+    def run_options_dialog(self, node, dialog_factory, index_property,
+                           net_table, load_fields=None, save_fields=None,
+                           save_rounding=5, int_fields=(), net_round=None,
+                           bool_fields=(), text_fields=(), nan_opt_fields=(),
+                           range_fields=(), pre_dialog=None,
+                           widget_sync=(), enum_fields=None,
+                           none_opt_fields=(), guard_connected=True,
+                           combo_text_fields=(), net_write=None):
+        """
+        Generic skeleton for the standard *_options dialogs.
 
+        Loads the node properties into the same-named dialog widgets and, on
+        accept, writes the dialog values back into the node properties and
+        the pandapower net table.
 
-            # Adding an extended ward to pandapower network
-            if node_from.type_=='XWardNode.XWardNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='XWardNode.XWardNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                ward_index = pp.create_xward(self.net, bus=bus,
-                                ps_mw=node_to.get_property('ps_mw'),
-                                qs_mvar=node_to.get_property('qs_mvar'),
-                                pz_mw=node_to.get_property('pz_mw'),
-                                qz_mvar=node_to.get_property('qz_mvar'),
-                                r_ohm=node_to.get_property('r_ohm'),
-                                x_ohm=node_to.get_property('x_ohm'),
-                                vm_pu=node_to.get_property('vm_pu'),
-                                slack_weight=node_to.get_property('slack_weight'),
-                                name=node_to.name(),
-                                in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('ward_index', ward_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('ward_index', ward_index, push_undo=False)
-                # print(self.net.xward)
+        Args:
+            node: the double-clicked element node.
+            dialog_factory: callable building the modal dialog.
+            index_property: node property holding the pandapower element index.
+            net_table: pandapower table name to write.
+            load_fields: properties to load (default: node.electrical_properties).
+            save_fields: properties to save (default: node.electrical_properties).
+            save_rounding: decimals for the saved node properties; an int
+                applies to every field, a dict maps field name -> decimals
+                (missing names are saved as-is); None saves as-is.
+            int_fields: property names saved/written as int.
+            net_round: decimals for the net write (None: write as-is).
+            bool_fields: properties shown as checkboxes (setChecked/isChecked).
+            text_fields: properties shown as line edits (setText/text).
+            nan_opt_fields: optional fields with a '<name>_check' checkbox:
+                NaN unchecks the box; on save, unchecked writes NaN.
+            range_fields: (value, min_prop, max_prop) triplets whose dialog
+                widget is clamped to the sibling properties.
+            pre_dialog: callable(dialog, node) executed before loading.
+            widget_sync: (widget_prop, value_prop, min_prop, max_prop)
+                quadruples syncing the node's own '<widget_prop>_widget'
+                spinbox after saving (None skips that call).
+            enum_fields: mapping property -> tuple of valid values, shown
+                as combos (setCurrentIndex/currentIndex).
+            none_opt_fields: optional fields with a '<name>_check' checkbox
+                where the disabled value is None (instead of NaN).
+            guard_connected: if False, the net write skips the
+                connected_to_network() check.
+            combo_text_fields: properties shown as combos handled by text
+                (setCurrentText/currentText).
+            net_write: callable(node, index) replacing the default net
+                table write.
+        """
+        dialog = dialog_factory(parent=self.main_window)
+        dialog.setWindowTitle(node.get_property('name'))
+        dialog.setWindowIcon(QtGui.QIcon(icon_path))
 
-            
-            # Adding a storage to pandapower network
-            if node_from.type_=='StorageNode.StorageNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='StorageNode.StorageNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                storage_index = pp.create_storage(self.net, bus=bus,
-                                    p_mw=node_to.get_property('p_mw'),
-                                    q_mvar=node_to.get_property('q_mvar'),
-                                    sn_mva=node_to.get_property('sn_mva'),
-                                    scaling=node_to.get_property('scaling'),
-                                    max_e_mwh=node_to.get_property('max_e_mwh'),
-                                    min_e_mwh=node_to.get_property('min_e_mwh'),
-                                    soc_percent=node_to.get_property('soc_percent'),
-                                    max_p_mw=node_to.get_property('max_p_mw'),
-                                    min_p_mw=node_to.get_property('min_p_mw'),
-                                    max_q_mvar=node_to.get_property('max_q_mvar'),
-                                    min_q_mvar=node_to.get_property('min_q_mvar'),
-                                    controllable=node_to.get_property('controllable'),
-                                    type=node_to.get_property('type'),
-                                    name=node_to.name(),
-                                    in_service=not node_to.disabled())
-                try:
-                    node_to.create_property('storage_index', storage_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('storage_index', storage_index, push_undo=False)
-                # print(self.net.storage)
-            
-            
-            # Adding an SVC to pandapower network
-            if node_from.type_=='SVCNode.SVCNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='SVCNode.SVCNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                svc_index = pp.create.create_svc(self.net, bus=bus,
-                                                 x_l_ohm=node_to.get_property('x_l_ohm'),
-                                                 x_cvar_ohm=node_to.get_property('x_cvar_ohm'),
-                                                 set_vm_pu=node_to.get_property('set_vm_pu'),
-                                                 thyristor_firing_angle_degree=node_to.get_property('thyristor_firing_angle_degree'),
-                                                 name=node_to.name(),
-                                                 controllable=node_to.get_property('controllable'),
-                                                 in_service=not node_to.disabled(),
-                                                 min_angle_degree=node_to.get_property('min_angle_degree'),
-                                                 max_angle_degree=node_to.get_property('max_angle_degree'))
+        if pre_dialog is not None:
+            pre_dialog(dialog, node)
 
-                try:
-                    node_to.create_property('svc_index', svc_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('svc_index', svc_index, push_undo=False)
-                # print(self.net.svc)
+        range_values = {value for value, _, _ in range_fields}
 
-            
-            # Adding an SSC to pandapower network
-            if node_from.type_=='SSCNode.SSCNode' and node_to.type_=='BusNode.BusNode':
-                node_from_copy = node_from
-                node_to_copy = node_to
-                node_from = node_to_copy
-                node_to = node_from_copy
-            if node_to.type_=='SSCNode.SSCNode' and node_from.type_=='BusNode.BusNode':
-                # print(node_to.connected_input_nodes())
-                bus = node_from.get_property('bus_index')
-                ssc_index = pp.create.create_ssc(self.net, bus=bus,
-                                                 r_ohm=node_to.get_property('r_ohm'),
-                                                 x_ohm=node_to.get_property('x_ohm'),
-                                                 set_vm_pu=node_to.get_property('set_vm_pu'),
-                                                 vm_internal_pu=node_to.get_property('vm_internal_pu'),
-                                                 va_internal_degree=node_to.get_property('va_internal_degree'),
-                                                 name=node_to.name(),
-                                                 controllable=node_to.get_property('controllable'),
-                                                 in_service=not node_to.disabled())
+        for name in bool_fields:
+            getattr(dialog, name).setChecked(node.get_property(name))
 
-                try:
-                    node_to.create_property('ssc_index', ssc_index)
-                except errors.NodePropertyError:
-                    node_to.set_property('ssc_index', ssc_index, push_undo=False)
-                # print(self.net.ssc)
+        for name in nan_opt_fields:
+            value = node.get_property(name)
+            if value != value:  # NaN: the optional field is disabled
+                getattr(dialog, f'{name}_check').setChecked(False)
+            else:
+                getattr(dialog, f'{name}_check').setChecked(True)
+                getattr(dialog, name).setValue(value)
 
-            
-            # Adding a TCSC to pandapower network
-            if node_from.type_=='TCSCNode.TCSCNode' and node_to.type_=='BusNode.BusNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        tcsc_index = pp.create.create_tcsc(self.net, from_bus=bus_index_from,
-                                                           to_bus=bus_index_to,
-                                                           x_l_ohm=node_from.get_property('x_l_ohm'),
-                                                           x_cvar_ohm=node_from.get_property('x_cvar_ohm'),
-                                                           set_p_to_mw=node_from.get_property('set_p_to_mw'),
-                                                           thyristor_firing_angle_degree=node_from.get_property('thyristor_firing_angle_degree'),
-                                                           name=node_from.name(),
-                                                           controllable=node_from.get_property('controllable'),
-                                                           in_service=not node_from.disabled(),
-                                                           min_angle_degree=node_from.get_property('min_angle_degree'),
-                                                           max_angle_degree=node_from.get_property('max_angle_degree'))
-                        try:
-                            node_from.create_property('tcsc_index', tcsc_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('tcsc_index', tcsc_index, push_undo=False)
-                        # print(self.net.tcsc)
+        for name in none_opt_fields:
+            value = node.get_property(name)
+            if value is None:  # the optional field is disabled
+                getattr(dialog, f'{name}_check').setChecked(False)
+            else:
+                getattr(dialog, f'{name}_check').setChecked(True)
+                getattr(dialog, name).setValue(value)
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='TCSCNode.TCSCNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        tcsc_index = pp.create.create_tcsc(self.net, from_bus=bus_index_from,
-                                                           to_bus=bus_index_to,
-                                                           x_l_ohm=node_to.get_property('x_l_ohm'),
-                                                           x_cvar_ohm=node_to.get_property('x_cvar_ohm'),
-                                                           set_p_to_mw=node_to.get_property('set_p_to_mw'),
-                                                           thyristor_firing_angle_degree=node_to.get_property('thyristor_firing_angle_degree'),
-                                                           name=node_to.name(),
-                                                           controllable=node_to.get_property('controllable'),
-                                                           in_service=not node_to.disabled(),
-                                                           min_angle_degree=node_to.get_property('min_angle_degree'),
-                                                           max_angle_degree=node_to.get_property('max_angle_degree'))
-                        try:
-                            node_to.create_property('tcsc_index', tcsc_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('tcsc_index', tcsc_index, push_undo=False)
-                        # print(self.net.tcsc)
+        enum_fields = enum_fields or {}
 
+        for name, values in enum_fields.items():
+            getattr(dialog, name).setCurrentIndex(
+                values.index(node.get_property(name)))
 
-            # Adding a VSC to pandapower network
-            if node_from.type_=='VSCNode.VSCNode' and node_to.type_=='BusDCNode.BusDCNode':
-                inputs_connected = node_from.connected_input_nodes()
-                # print(inputs_connected)
-                if len(inputs_connected)==1:
-                    list_of_connected_nodes = list(inputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_from = n.get_property('bus_index')
-                    bus_index_to = node_to.get_property('bus_index')
-                    if type_=='BusNode.BusNode':
-                        vsc_index = pp.create.create_vsc(self.net, bus=bus_index_from,
-                                                           bus_dc=bus_index_to,
-                                                           r_ohm=node_from.get_property('r_ohm'),
-                                                           x_ohm=node_from.get_property('x_ohm'),
-                                                           r_dc_ohm=node_from.get_property('r_dc_ohm'),
-                                                           pl_dc_mw=node_from.get_property('pl_dc_mw'),
-                                                           control_mode_ac=node_from.get_property('control_mode_ac'),
-                                                           control_value_ac=node_from.get_property('control_value_ac'),
-                                                           control_mode_dc=node_from.get_property('control_mode_dc'),
-                                                           control_value_dc=node_from.get_property('control_value_dc'),
-                                                           name=node_from.name(),
-                                                           controllable=node_from.get_property('controllable'),
-                                                           in_service=not node_from.disabled())
-                        try:
-                            node_from.create_property('vsc_index', vsc_index)
-                        except errors.NodePropertyError:
-                            node_from.set_property('vsc_index', vsc_index, push_undo=False)
-                        # print(self.net.vsc)
+        for name in combo_text_fields:
+            getattr(dialog, name).setCurrentText(node.get_property(name))
 
-            elif node_from.type_=='BusNode.BusNode' and node_to.type_=='VSCNode.VSCNode':
-                outputs_connected = node_to.connected_output_nodes()
-                if len(outputs_connected)==1:
-                    list_of_connected_nodes = list(outputs_connected.values())[0]
-                    if not list_of_connected_nodes:
-                        return
-                    n = list_of_connected_nodes[0]
-                    type_ = n.type_
-                    bus_index_to = n.get_property('bus_index')
-                    bus_index_from = node_from.get_property('bus_index')
-                    if type_=='BusDCNode.BusDCNode':
-                        vsc_index = pp.create.create_vsc(self.net, bus=bus_index_from,
-                                                           bus_dc=bus_index_to,
-                                                           r_ohm=node_to.get_property('r_ohm'),
-                                                           x_ohm=node_to.get_property('x_ohm'),
-                                                           r_dc_ohm=node_to.get_property('r_dc_ohm'),
-                                                           pl_dc_mw=node_to.get_property('pl_dc_mw'),
-                                                           control_mode_ac=node_to.get_property('control_mode_ac'),
-                                                           control_value_ac=node_to.get_property('control_value_ac'),
-                                                           control_mode_dc=node_to.get_property('control_mode_dc'),
-                                                           control_value_dc=node_to.get_property('control_value_dc'),
-                                                           name=node_to.name(),
-                                                           controllable=node_to.get_property('controllable'),
-                                                           in_service=not node_to.disabled())
-                        try:
-                            node_to.create_property('vsc_index', vsc_index)
-                        except errors.NodePropertyError:
-                            node_to.set_property('vsc_index', vsc_index, push_undo=False)
-                        # print(self.net.vsc)
+        for name in (load_fields if load_fields is not None
+                     else node.electrical_properties):
+            if name in bool_fields or name in nan_opt_fields \
+                    or name in none_opt_fields or name in enum_fields \
+                    or name in combo_text_fields or name in text_fields \
+                    or name in range_values:
+                continue
+            getattr(dialog, name).setValue(node.get_property(name))
 
-            elif node_from.type_=='VSCNode.VSCNode' and node_to.type_=='BusNode.BusNode':
-                self._on_connection_changed(disconnected=[pipe], connected=[])
-                return
+        for value, lo, hi in range_fields:
+            if lo is not None:
+                getattr(dialog, value).setMinimum(node.get_property(lo))
+            if hi is not None:
+                getattr(dialog, value).setMaximum(node.get_property(hi))
+            getattr(dialog, value).setValue(node.get_property(value))
 
-            elif node_from.type_=='BusDCNode.BusDCNode' and node_to.type_=='VSCNode.VSCNode':
-                self._on_connection_changed(disconnected=[pipe], connected=[])
-                return
+        for name in text_fields:
+            getattr(dialog, name).setText(node.get_property(name))
+
+        if dialog.exec():
+            def rounded(name, value):
+                if isinstance(save_rounding, dict):
+                    digits = save_rounding.get(name)
+                    return np.round(value, digits) if digits is not None else value
+                if save_rounding is not None:
+                    return np.round(value, save_rounding)
+                return value
+
+            for name in (save_fields if save_fields is not None
+                         else node.electrical_properties):
+                if name in bool_fields:
+                    value = getattr(dialog, name).isChecked()
+                elif name in text_fields:
+                    value = getattr(dialog, name).text()
+                elif name in enum_fields:
+                    value = enum_fields[name][getattr(dialog, name).currentIndex()]
+                elif name in combo_text_fields:
+                    value = getattr(dialog, name).currentText()
+                elif name in nan_opt_fields:
+                    if getattr(dialog, f'{name}_check').isChecked():
+                        value = rounded(name, getattr(dialog, name).value())
+                    else:
+                        value = nan
+                elif name in none_opt_fields:
+                    if getattr(dialog, f'{name}_check').isChecked():
+                        value = rounded(name, getattr(dialog, name).value())
+                    else:
+                        value = None
+                else:
+                    value = getattr(dialog, name).value()
+                    if name in int_fields:
+                        value = int(value)
+                    else:
+                        value = rounded(name, value)
+                node.set_property(name, value, push_undo=False)
+
+            for widget_prop, value_prop, lo, hi in widget_sync:
+                widget = getattr(node, f'{widget_prop}_widget').get_custom_widget()
+                if lo is not None:
+                    widget.setMinimum(node.get_property(lo))
+                if hi is not None:
+                    widget.setMaximum(node.get_property(hi))
+                if value_prop is not None:
+                    widget.setValue(node.get_property(value_prop))
+
+            index = node.get_property(index_property)
+            if index is not None and (node.connected_to_network()
+                                      or not guard_connected):
+                if net_write is not None:
+                    net_write(node, index)
+                else:
+                    for name in node.electrical_properties:
+                        value = node.get_property(name)
+                        if name in int_fields:
+                            value = int(value)
+                        elif net_round is not None:
+                            value = np.round(value, net_round)
+                        self.net[net_table].loc[index, name] = value
+
+            self.session_change_warning()
 
     def open_options_dialog(self, node):
         """
@@ -3779,53 +3945,9 @@ class ElectricalGraph(NodeGraph):
         """
         Executed function when a Line node is double clicked.
         """
-        dialog = line_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-        dialog.length_km.setValue(node.get_property('length_km'))
-        dialog.parallel.setValue(node.get_property('parallel'))
-        dialog.df.setValue(node.get_property('df'))
-        dialog.r_ohm_per_km.setValue(node.get_property('r_ohm_per_km'))
-        dialog.x_ohm_per_km.setValue(node.get_property('x_ohm_per_km'))
-        dialog.c_nf_per_km.setValue(node.get_property('c_nf_per_km'))
-        dialog.g_us_per_km.setValue(node.get_property('g_us_per_km'))
-        dialog.max_i_ka.setValue(node.get_property('max_i_ka'))
-        dialog.r0_ohm_per_km.setValue(node.get_property('r0_ohm_per_km'))
-        dialog.x0_ohm_per_km.setValue(node.get_property('x0_ohm_per_km'))
-        dialog.c0_nf_per_km.setValue(node.get_property('c0_nf_per_km'))
-        dialog.g0_us_per_km.setValue(node.get_property('g0_us_per_km'))
-        dialog.max_loading_percent.setValue(node.get_property('max_loading_percent'))
-        dialog.alpha.setValue(node.get_property('alpha'))
-        dialog.temperature_degree_celsius.setValue(node.get_property('temperature_degree_celsius'))
-        dialog.endtemp_degree.setValue(node.get_property('endtemp_degree'))
-
-        if dialog.exec():
-            node.set_property('length_km', dialog.length_km.value(), push_undo=False)
-            node.set_property('parallel', int(dialog.parallel.value()), push_undo=False)
-            node.set_property('df', dialog.df.value(), push_undo=False)
-            node.set_property('r_ohm_per_km', dialog.r_ohm_per_km.value(), push_undo=False)
-            node.set_property('x_ohm_per_km', dialog.x_ohm_per_km.value(), push_undo=False)
-            node.set_property('c_nf_per_km', dialog.c_nf_per_km.value(), push_undo=False)
-            node.set_property('g_us_per_km', dialog.g_us_per_km.value(), push_undo=False)
-            node.set_property('max_i_ka', dialog.max_i_ka.value(), push_undo=False)
-            node.set_property('r0_ohm_per_km', dialog.r0_ohm_per_km.value(), push_undo=False)
-            node.set_property('x0_ohm_per_km', dialog.x0_ohm_per_km.value(), push_undo=False)
-            node.set_property('c0_nf_per_km', dialog.c0_nf_per_km.value(), push_undo=False)
-            node.set_property('g0_us_per_km', dialog.g0_us_per_km.value(), push_undo=False)
-            node.set_property('max_loading_percent', dialog.max_loading_percent.value(), push_undo=False)
-            node.set_property('alpha', dialog.alpha.value(), push_undo=False)
-            node.set_property('temperature_degree_celsius', dialog.temperature_degree_celsius.value(), push_undo=False)
-            node.set_property('endtemp_degree', dialog.endtemp_degree.value(), push_undo=False)
-
-            line_index = node.get_property('line_index')
-            if line_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    if name=='parallel':
-                        self.net.line.loc[line_index, name] = int(node.get_property(name))
-                    else:
-                        self.net.line.loc[line_index, name] = np.round(node.get_property(name), 4)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, line_dialog, 'line_index', 'line',
+                                save_rounding=None, int_fields=('parallel',),
+                                net_round=4)
 
     def stdline_options(self, node):
         """
@@ -3867,92 +3989,28 @@ class ElectricalGraph(NodeGraph):
         """
         Executed function when a DC Line node is double clicked.
         """
-        dialog = dcline_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.loss_percent.setValue(node.get_property('loss_percent'))
-        dialog.loss_mw.setValue(node.get_property('loss_mw'))
-        dialog.vm_from_pu.setValue(node.get_property('vm_from_pu'))
-        dialog.vm_to_pu.setValue(node.get_property('vm_to_pu'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_q_from_mvar.setValue(node.get_property('min_q_from_mvar'))
-        dialog.min_q_to_mvar.setValue(node.get_property('min_q_to_mvar'))
-        dialog.max_q_from_mvar.setValue(node.get_property('max_q_from_mvar'))
-        dialog.max_q_to_mvar.setValue(node.get_property('max_q_to_mvar'))
-
-        if dialog.exec():
-            node.set_property('p_mw', dialog.p_mw.value(), push_undo=False)
-            node.set_property('loss_percent', dialog.loss_percent.value(), push_undo=False)
-            node.set_property('loss_mw', dialog.loss_mw.value(), push_undo=False)
-            node.set_property('vm_from_pu', dialog.vm_from_pu.value(), push_undo=False)
-            node.set_property('vm_to_pu', dialog.vm_to_pu.value(), push_undo=False)
-            node.set_property('max_p_mw', dialog.max_p_mw.value(), push_undo=False)
-            node.set_property('min_q_from_mvar', dialog.min_q_from_mvar.value(), push_undo=False)
-            node.set_property('min_q_to_mvar', dialog.min_q_to_mvar.value(), push_undo=False)
-            node.set_property('max_q_from_mvar', dialog.max_q_from_mvar.value(), push_undo=False)
-            node.set_property('max_q_to_mvar', dialog.max_q_to_mvar.value(), push_undo=False)
-
-            line_index = node.get_property('line_index')
-            if line_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.dcline.loc[line_index, name] = np.round(node.get_property(name), 4)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, dcline_dialog, 'line_index', 'dcline',
+                                save_rounding=None, net_round=4)
 
     def impedance_options(self, node):
         """
         Executed function when an Impedance node is double clicked.
         """
-        dialog = impedance_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
+        def symmetry_checks(dialog, node):
+            if node.get_property('rft_pu') == node.get_property('rtf_pu') and \
+                    node.get_property('xft_pu') == node.get_property('xtf_pu'):
+                dialog.check1.setChecked(True)
+            else:
+                dialog.check1.setChecked(False)
+            if node.get_property('rft0_pu') == node.get_property('rtf0_pu') and \
+                    node.get_property('xft0_pu') == node.get_property('xtf0_pu'):
+                dialog.check2.setChecked(True)
+            else:
+                dialog.check2.setChecked(False)
 
-        rft_pu = node.get_property('rft_pu')
-        xft_pu = node.get_property('xft_pu')
-        rtf_pu = node.get_property('rtf_pu')
-        xtf_pu = node.get_property('xtf_pu')
-        if rft_pu==rtf_pu and xft_pu==xtf_pu:
-            dialog.check1.setChecked(True)
-        else:
-            dialog.check1.setChecked(False)
-
-        rft0_pu = node.get_property('rft0_pu')
-        xft0_pu = node.get_property('xft0_pu')
-        rtf0_pu = node.get_property('rtf0_pu')
-        xtf0_pu = node.get_property('xtf0_pu')
-        if rft0_pu==rtf0_pu and xft0_pu==xtf0_pu:
-            dialog.check2.setChecked(True)
-        else:
-            dialog.check2.setChecked(False)
-
-        dialog.rft_pu.setValue(rft_pu)
-        dialog.xft_pu.setValue(xft_pu)
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.rtf_pu.setValue(rtf_pu)
-        dialog.xtf_pu.setValue(xtf_pu)
-        dialog.rft0_pu.setValue(rft0_pu)
-        dialog.xft0_pu.setValue(xft0_pu)
-        dialog.rtf0_pu.setValue(rtf0_pu)
-        dialog.xtf0_pu.setValue(xtf0_pu)
-
-        if dialog.exec():
-            node.set_property('rft_pu', dialog.rft_pu.value(), push_undo=False)
-            node.set_property('xft_pu', dialog.xft_pu.value(), push_undo=False)
-            node.set_property('sn_mva', dialog.sn_mva.value(), push_undo=False)
-            node.set_property('rtf_pu', dialog.rtf_pu.value(), push_undo=False)
-            node.set_property('xtf_pu', dialog.xtf_pu.value(), push_undo=False)
-            node.set_property('rft0_pu', dialog.rft0_pu.value(), push_undo=False)
-            node.set_property('xft0_pu', dialog.xft0_pu.value(), push_undo=False)
-            node.set_property('rtf0_pu', dialog.rtf0_pu.value(), push_undo=False)
-            node.set_property('xtf0_pu', dialog.xtf0_pu.value(), push_undo=False)
-
-            impedance_index = node.get_property('impedance_index')
-            if impedance_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.impedance.loc[impedance_index, name] = np.round(node.get_property(name), 5)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, impedance_dialog, 'impedance_index',
+                                'impedance', save_rounding=None, net_round=5,
+                                pre_dialog=symmetry_checks)
 
     def transformer_options(self, node):
         """
@@ -4292,194 +4350,29 @@ class ElectricalGraph(NodeGraph):
         """
         Executed function when a Generator node is double clicked.
         """
-        dialog = gen_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-        dialog.slack_weight.setValue(node.get_property('slack_weight'))
-        dialog.vn_kv.setValue(node.get_property('vn_kv'))
-        dialog.xdss_pu.setValue(node.get_property('xdss_pu'))
-        dialog.rdss_ohm.setValue(node.get_property('rdss_ohm'))
-        dialog.cos_phi.setValue(node.get_property('cos_phi'))
-        dialog.controllable.setChecked(node.get_property('controllable'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_p_mw.setValue(node.get_property('min_p_mw'))
-        dialog.max_q_mvar.setValue(node.get_property('max_q_mvar'))
-        dialog.min_q_mvar.setValue(node.get_property('min_q_mvar'))
-        dialog.max_vm_pu.setValue(node.get_property('max_vm_pu'))
-        dialog.min_vm_pu.setValue(node.get_property('min_vm_pu'))
-
-        dialog.vm_pu.setMinimum(node.get_property('min_vm_pu'))
-        dialog.vm_pu.setMaximum(node.get_property('max_vm_pu'))
-        dialog.p_mw.setMinimum(node.get_property('min_p_mw'))
-        dialog.p_mw.setMaximum(node.get_property('max_p_mw'))
-
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.vm_pu.setValue(node.get_property('vm_pu'))
-
-        if dialog.exec():
-            node.set_property('p_mw', np.round(dialog.p_mw.value(), 5), push_undo=False)
-            node.set_property('vm_pu', np.round(dialog.vm_pu.value(), 5), push_undo=False)
-            node.set_property('sn_mva', np.round(dialog.sn_mva.value(), 5), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('slack_weight', np.round(dialog.slack_weight.value(), 5), push_undo=False)
-            node.set_property('vn_kv', np.round(dialog.vn_kv.value(), 5), push_undo=False)
-            node.set_property('xdss_pu', np.round(dialog.xdss_pu.value(), 5), push_undo=False)
-            node.set_property('rdss_ohm', np.round(dialog.rdss_ohm.value(), 5), push_undo=False)
-            node.set_property('cos_phi', np.round(dialog.cos_phi.value(), 5), push_undo=False)
-            node.set_property('max_p_mw', np.round(dialog.max_p_mw.value(), 5), push_undo=False)
-            node.set_property('min_p_mw', np.round(dialog.min_p_mw.value(), 5), push_undo=False)
-            node.set_property('max_q_mvar', np.round(dialog.max_q_mvar.value(), 5), push_undo=False)
-            node.set_property('min_q_mvar', np.round(dialog.min_q_mvar.value(), 5), push_undo=False)
-            node.set_property('max_vm_pu', np.round(dialog.max_vm_pu.value(), 5), push_undo=False)
-            node.set_property('min_vm_pu', np.round(dialog.min_vm_pu.value(), 5), push_undo=False)
-            node.set_property('controllable', dialog.controllable.isChecked(), push_undo=False)
-
-            node.p_mw_widget.get_custom_widget().setMinimum(node.get_property('min_p_mw'))
-            node.p_mw_widget.get_custom_widget().setMaximum(node.get_property('max_p_mw'))
-            node.p_mw_widget.get_custom_widget().setValue(node.get_property('p_mw'))
-            node.vm_pu_widget.get_custom_widget().setMinimum(node.get_property('min_vm_pu'))
-            node.vm_pu_widget.get_custom_widget().setMaximum(node.get_property('max_vm_pu'))
-            node.vm_pu_widget.get_custom_widget().setValue(node.get_property('vm_pu'))
-
-            gen_index = node.get_property('gen_index')
-            if gen_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.gen.loc[gen_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, gen_dialog, 'gen_index', 'gen',
+            bool_fields=('controllable',),
+            range_fields=(('p_mw', 'min_p_mw', 'max_p_mw'),
+                          ('vm_pu', 'min_vm_pu', 'max_vm_pu')),
+            widget_sync=(('p_mw', 'p_mw', 'min_p_mw', 'max_p_mw'),
+                         ('vm_pu', 'vm_pu', 'min_vm_pu', 'max_vm_pu')))
 
     def sgen_options(self, node):
         """
         Executed function when a Static Generator node is double clicked.
         """
-        dialog = sgen_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-
-        types = ('wye', 'delta')
-        type_index = types.index(node.get_property('type'))
-        dialog.type.setCurrentIndex(type_index)
-
-        k = node.get_property('k')
-        if isnan(k):
-            dialog.k_check.setChecked(False)
-        else:
-            dialog.k_check.setChecked(True)
-            dialog.k.setValue(k)
-
-        rx = node.get_property('rx')
-        if isnan(rx):
-            dialog.rx_check.setChecked(False)
-        else:
-            dialog.rx_check.setChecked(True)
-            dialog.rx.setValue(rx)
-
-        generator_types = (None, 'current_source', 'async', 'async_doubly_fed')
-        gentype_index = generator_types.index(node.get_property('generator_type'))
-        dialog.generator_type.setCurrentIndex(gentype_index)
-
-        lrc_pu = node.get_property('lrc_pu')
-        if isnan(lrc_pu):
-            dialog.lrc_pu_check.setChecked(False)
-        else:
-            dialog.lrc_pu_check.setChecked(True)
-            dialog.lrc_pu.setValue(lrc_pu)
-
-        max_ik_ka = node.get_property('max_ik_ka')
-        if isnan(max_ik_ka):
-            dialog.max_ik_ka_check.setChecked(False)
-        else:
-            dialog.max_ik_ka_check.setChecked(True)
-            dialog.max_ik_ka.setValue(max_ik_ka)
-
-        kappa = node.get_property('kappa')
-        if isnan(kappa):
-            dialog.kappa_check.setChecked(False)
-        else:
-            dialog.kappa_check.setChecked(True)
-            dialog.kappa.setValue(kappa)
-
-        dialog.current_source.setChecked(node.get_property('current_source'))
-        dialog.controllable.setChecked(node.get_property('controllable'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_p_mw.setValue(node.get_property('min_p_mw'))
-        dialog.max_q_mvar.setValue(node.get_property('max_q_mvar'))
-        dialog.min_q_mvar.setValue(node.get_property('min_q_mvar'))
-
-        dialog.p_mw.setMinimum(node.get_property('min_p_mw'))
-        dialog.p_mw.setMaximum(node.get_property('max_p_mw'))
-        dialog.q_mvar.setMinimum(node.get_property('min_q_mvar'))
-        dialog.q_mvar.setMaximum(node.get_property('max_q_mvar'))
-
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.q_mvar.setValue(node.get_property('q_mvar'))
-
-        if dialog.exec():
-            node.set_property('p_mw', np.round(dialog.p_mw.value(), 5), push_undo=False)
-            node.set_property('q_mvar', np.round(dialog.q_mvar.value(), 5), push_undo=False)
-            node.set_property('sn_mva', np.round(dialog.sn_mva.value(), 5), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('type', dialog.type.currentText(), push_undo=False)
-
-            if dialog.k_check.isChecked():
-                node.set_property('k', np.round(dialog.k.value(), 5), push_undo=False)
-            else:
-                node.set_property('k', nan, push_undo=False)
-
-            if dialog.rx_check.isChecked():
-                node.set_property('rx', np.round(dialog.rx.value(), 5), push_undo=False)
-            else:
-                node.set_property('rx', nan, push_undo=False)
-
-            generator_types = (None, 'current_source', 'async', 'async_doubly_fed')
-            node.set_property('generator_type',
-                              generator_types[dialog.generator_type.currentIndex()],
-                              push_undo=False)
-
-            if dialog.lrc_pu_check.isChecked():
-                node.set_property('lrc_pu', np.round(dialog.lrc_pu.value(), 5), push_undo=False)
-            else:
-                node.set_property('lrc_pu', nan, push_undo=False)
-
-            if dialog.max_ik_ka_check.isChecked():
-                node.set_property('max_ik_ka',
-                                  np.round(dialog.max_ik_ka.value(), 5), push_undo=False)
-            else:
-                node.set_property('max_ik_ka', nan, push_undo=False)
-
-            if dialog.kappa_check.isChecked():
-                node.set_property('kappa',
-                                  np.round(dialog.kappa.value(), 5), push_undo=False)
-            else:
-                node.set_property('kappa', nan, push_undo=False)
-
-            node.set_property('max_p_mw', np.round(dialog.max_p_mw.value(), 5), push_undo=False)
-            node.set_property('min_p_mw', np.round(dialog.min_p_mw.value(), 5), push_undo=False)
-            node.set_property('max_q_mvar', np.round(dialog.max_q_mvar.value(), 5), push_undo=False)
-            node.set_property('min_q_mvar', np.round(dialog.min_q_mvar.value(), 5), push_undo=False)
-
-            node.set_property('controllable', dialog.controllable.isChecked(), push_undo=False)
-            node.set_property('current_source', dialog.current_source.isChecked(), push_undo=False)
-
-            node.p_mw_widget.get_custom_widget().setMinimum(node.get_property('min_p_mw'))
-            node.p_mw_widget.get_custom_widget().setMaximum(node.get_property('max_p_mw'))
-            node.p_mw_widget.get_custom_widget().setValue(node.get_property('p_mw'))
-            node.q_mvar_widget.get_custom_widget().setMinimum(node.get_property('min_q_mvar'))
-            node.q_mvar_widget.get_custom_widget().setMaximum(node.get_property('max_q_mvar'))
-            node.q_mvar_widget.get_custom_widget().setValue(node.get_property('q_mvar'))
-
-            gen_index = node.get_property('gen_index')
-            if gen_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.sgen.loc[gen_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, sgen_dialog, 'gen_index', 'sgen',
+            bool_fields=('current_source', 'controllable'),
+            nan_opt_fields=('k', 'rx', 'lrc_pu', 'max_ik_ka', 'kappa'),
+            enum_fields={'type': ('wye', 'delta'),
+                         'generator_type': (None, 'current_source', 'async',
+                                            'async_doubly_fed')},
+            range_fields=(('p_mw', 'min_p_mw', 'max_p_mw'),
+                          ('q_mvar', 'min_q_mvar', 'max_q_mvar')),
+            widget_sync=(('p_mw', 'p_mw', 'min_p_mw', 'max_p_mw'),
+                         ('q_mvar', 'q_mvar', 'min_q_mvar', 'max_q_mvar')))
 
     def asgen_options(self, node):
         """
@@ -4524,492 +4417,91 @@ class ElectricalGraph(NodeGraph):
         """
         Executed function when an External Grid node is double clicked.
         """
-        dialog = ext_grid_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.vm_pu.setValue(node.get_property('vm_pu'))
-        dialog.va_degree.setValue(node.get_property('va_degree'))
-        dialog.slack_weight.setValue(node.get_property('slack_weight'))
-        dialog.controllable.setChecked(node.get_property('controllable'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_p_mw.setValue(node.get_property('min_p_mw'))
-        dialog.max_q_mvar.setValue(node.get_property('max_q_mvar'))
-        dialog.min_q_mvar.setValue(node.get_property('min_q_mvar'))
-
-        s_sc_max_mva = node.get_property('s_sc_max_mva')
-        if isnan(s_sc_max_mva):
-            dialog.s_sc_max_mva_check.setChecked(False)
-        else:
-            dialog.s_sc_max_mva_check.setChecked(True)
-            dialog.s_sc_max_mva.setValue(s_sc_max_mva)
-
-        s_sc_min_mva = node.get_property('s_sc_min_mva')
-        if isnan(s_sc_min_mva):
-            dialog.s_sc_min_mva_check.setChecked(False)
-        else:
-            dialog.s_sc_min_mva_check.setChecked(True)
-            dialog.s_sc_min_mva.setValue(s_sc_min_mva)
-
-        rx_max = node.get_property('rx_max')
-        if isnan(rx_max):
-            dialog.rx_max_check.setChecked(False)
-        else:
-            dialog.rx_max_check.setChecked(True)
-            dialog.rx_max.setValue(rx_max)
-
-        rx_min = node.get_property('rx_min')
-        if isnan(rx_min):
-            dialog.rx_min_check.setChecked(False)
-        else:
-            dialog.rx_min_check.setChecked(True)
-            dialog.rx_min.setValue(rx_min)
-
-        r0x0_max = node.get_property('r0x0_max')
-        if isnan(r0x0_max):
-            dialog.r0x0_max_check.setChecked(False)
-        else:
-            dialog.r0x0_max_check.setChecked(True)
-            dialog.r0x0_max.setValue(r0x0_max)
-
-        x0x_max = node.get_property('x0x_max')
-        if isnan(x0x_max):
-            dialog.x0x_max_check.setChecked(False)
-        else:
-            dialog.x0x_max_check.setChecked(True)
-            dialog.x0x_max.setValue(x0x_max)
-
-        if dialog.exec():
-            node.set_property('vm_pu', np.round(dialog.vm_pu.value(), 5), push_undo=False)
-            node.set_property('va_degree', np.round(dialog.va_degree.value(), 5), push_undo=False)
-            node.set_property('slack_weight', np.round(dialog.slack_weight.value(), 5), push_undo=False)
-            node.set_property('max_p_mw', np.round(dialog.max_p_mw.value(), 5), push_undo=False)
-            node.set_property('min_p_mw', np.round(dialog.min_p_mw.value(), 5), push_undo=False)
-            node.set_property('max_q_mvar', np.round(dialog.max_q_mvar.value(), 5), push_undo=False)
-            node.set_property('min_q_mvar', np.round(dialog.min_q_mvar.value(), 5), push_undo=False)
-            node.set_property('controllable', dialog.controllable.isChecked(), push_undo=False)
-
-            if dialog.s_sc_max_mva_check.isChecked():
-                node.set_property('s_sc_max_mva', np.round(dialog.s_sc_max_mva.value(), 5),
-                                  push_undo=False)
-            else:
-                node.set_property('s_sc_max_mva', nan, push_undo=False)
-
-            if dialog.s_sc_min_mva_check.isChecked():
-                node.set_property('s_sc_min_mva', np.round(dialog.s_sc_min_mva.value(), 5),
-                                  push_undo=False)
-            else:
-                node.set_property('s_sc_min_mva', nan, push_undo=False)
-
-            if dialog.rx_max_check.isChecked():
-                node.set_property('rx_max', np.round(dialog.rx_max.value(), 5), push_undo=False)
-            else:
-                node.set_property('rx_max', nan, push_undo=False)
-
-            if dialog.rx_min_check.isChecked():
-                node.set_property('rx_min', np.round(dialog.rx_min.value(), 5), push_undo=False)
-            else:
-                node.set_property('rx_min', nan, push_undo=False)
-
-            if dialog.r0x0_max_check.isChecked():
-                node.set_property('r0x0_max', np.round(dialog.r0x0_max.value(), 5), push_undo=False)
-            else:
-                node.set_property('r0x0_max', nan, push_undo=False)
-
-            if dialog.x0x_max_check.isChecked():
-                node.set_property('x0x_max',
-                                  np.round(dialog.x0x_max.value(), 5), push_undo=False)
-            else:
-                node.set_property('x0x_max', nan, push_undo=False)
-
-            grid_index = node.get_property('grid_index')
-            if grid_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.ext_grid.loc[grid_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, ext_grid_dialog, 'grid_index', 'ext_grid',
+            bool_fields=('controllable',),
+            nan_opt_fields=('s_sc_max_mva', 's_sc_min_mva', 'rx_max',
+                            'rx_min', 'r0x0_max', 'x0x_max'))
 
     def load_options(self, node):
         """
         Executed function when a Symmetric Load node is double clicked.
         """
-        dialog = load_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-        dialog.const_z_p_percent.setValue(node.get_property('const_z_p_percent'))
-        dialog.const_i_p_percent.setValue(node.get_property('const_i_p_percent'))
-        dialog.const_z_q_percent.setValue(node.get_property('const_z_q_percent'))
-        dialog.const_i_q_percent.setValue(node.get_property('const_i_q_percent'))
-
-        types = ('wye', 'delta')
-        type_index = types.index(node.get_property('type'))
-        dialog.type.setCurrentIndex(type_index)
-
-        dialog.controllable.setChecked(node.get_property('controllable'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_p_mw.setValue(node.get_property('min_p_mw'))
-        dialog.max_q_mvar.setValue(node.get_property('max_q_mvar'))
-        dialog.min_q_mvar.setValue(node.get_property('min_q_mvar'))
-
-        dialog.p_mw.setMinimum(node.get_property('min_p_mw'))
-        dialog.p_mw.setMaximum(node.get_property('max_p_mw'))
-        dialog.q_mvar.setMinimum(node.get_property('min_q_mvar'))
-        dialog.q_mvar.setMaximum(node.get_property('max_q_mvar'))
-
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.q_mvar.setValue(node.get_property('q_mvar'))
-
-        if dialog.exec():
-            node.set_property('p_mw', np.round(dialog.p_mw.value(), 5), push_undo=False)
-            node.set_property('q_mvar', np.round(dialog.q_mvar.value(), 5), push_undo=False)
-            node.set_property('sn_mva', np.round(dialog.sn_mva.value(), 5), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('const_z_p_percent', np.round(dialog.const_z_p_percent.value(), 5), push_undo=False)
-            node.set_property('const_i_p_percent', np.round(dialog.const_i_p_percent.value(), 5), push_undo=False)
-            node.set_property('const_z_q_percent', np.round(dialog.const_z_q_percent.value(), 5), push_undo=False)
-            node.set_property('const_i_q_percent', np.round(dialog.const_i_q_percent.value(), 5), push_undo=False)
-            node.set_property('type', dialog.type.currentText(), push_undo=False)
-
-            node.set_property('max_p_mw', np.round(dialog.max_p_mw.value(), 5), push_undo=False)
-            node.set_property('min_p_mw', np.round(dialog.min_p_mw.value(), 5), push_undo=False)
-            node.set_property('max_q_mvar', np.round(dialog.max_q_mvar.value(), 5), push_undo=False)
-            node.set_property('min_q_mvar', np.round(dialog.min_q_mvar.value(), 5), push_undo=False)
-
-            node.set_property('controllable', dialog.controllable.isChecked(), push_undo=False)
-
-            node.p_mw_widget.get_custom_widget().setMinimum(node.get_property('min_p_mw'))
-            node.p_mw_widget.get_custom_widget().setMaximum(node.get_property('max_p_mw'))
-            node.p_mw_widget.get_custom_widget().setValue(node.get_property('p_mw'))
-            node.q_mvar_widget.get_custom_widget().setMinimum(node.get_property('min_q_mvar'))
-            node.q_mvar_widget.get_custom_widget().setMaximum(node.get_property('max_q_mvar'))
-            node.q_mvar_widget.get_custom_widget().setValue(node.get_property('q_mvar'))
-
-            load_index = node.get_property('load_index')
-            if load_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.load.loc[load_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, load_dialog, 'load_index', 'load',
+            bool_fields=('controllable',),
+            enum_fields={'type': ('wye', 'delta')},
+            range_fields=(('p_mw', 'min_p_mw', 'max_p_mw'),
+                          ('q_mvar', 'min_q_mvar', 'max_q_mvar')),
+            widget_sync=(('p_mw', 'p_mw', 'min_p_mw', 'max_p_mw'),
+                         ('q_mvar', 'q_mvar', 'min_q_mvar', 'max_q_mvar')))
 
     def aload_options(self, node):
         """
         Executed function when an Asymmetric Load node is double clicked.
         """
-        dialog = aload_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.p_a_mw.setValue(node.get_property('p_a_mw'))
-        dialog.q_a_mvar.setValue(node.get_property('q_a_mvar'))
-        dialog.p_b_mw.setValue(node.get_property('p_b_mw'))
-        dialog.q_b_mvar.setValue(node.get_property('q_b_mvar'))
-        dialog.p_c_mw.setValue(node.get_property('p_c_mw'))
-        dialog.q_c_mvar.setValue(node.get_property('q_c_mvar'))
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-
-        types = ('wye', 'delta')
-        type_index = types.index(node.get_property('type'))
-        dialog.type.setCurrentIndex(type_index)
-
-        if dialog.exec():
-            node.set_property('p_a_mw', np.round(dialog.p_a_mw.value(), 5), push_undo=False)
-            node.set_property('q_a_mvar', np.round(dialog.q_a_mvar.value(), 5), push_undo=False)
-            node.set_property('p_b_mw', np.round(dialog.p_b_mw.value(), 5), push_undo=False)
-            node.set_property('q_b_mvar', np.round(dialog.q_b_mvar.value(), 5), push_undo=False)
-            node.set_property('p_c_mw', np.round(dialog.p_c_mw.value(), 5), push_undo=False)
-            node.set_property('q_c_mvar', np.round(dialog.q_c_mvar.value(), 5), push_undo=False)
-            node.set_property('sn_mva', np.round(dialog.sn_mva.value(), 5), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('type', dialog.type.currentText(), push_undo=False)
-
-            load_index = node.get_property('load_index')
-            if load_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.asymmetric_load.loc[load_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, aload_dialog, 'load_index',
+                                'asymmetric_load',
+                                enum_fields={'type': ('wye', 'delta')})
 
     def shunt_options(self, node):
         """
         Executed function when a Shunt Element node is double clicked.
         """
-        dialog = shunt_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.step.setValue(node.get_property('step'))
-        dialog.max_step.setValue(node.get_property('max_step'))
-        dialog.step.setMaximum(node.get_property('max_step'))
-
-        vn_kv = node.get_property('vn_kv')
-        if vn_kv is None:
-            dialog.vn_kv_check.setChecked(False)
-        else:
-            dialog.vn_kv_check.setChecked(True)
-            dialog.vn_kv.setValue(vn_kv)
-
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.q_mvar.setValue(node.get_property('q_mvar'))
-
-        if dialog.exec():
-            node.set_property('p_mw', np.round(dialog.p_mw.value(), 5), push_undo=False)
-            node.set_property('q_mvar', np.round(dialog.q_mvar.value(), 5), push_undo=False)
-            node.set_property('step', int(dialog.step.value()), push_undo=False)
-            node.set_property('max_step', int(dialog.max_step.value()), push_undo=False)
-
-            if dialog.vn_kv_check.isChecked():
-                node.set_property('vn_kv', np.round(dialog.vn_kv.value(), 5), push_undo=False)
-            else:
-                node.set_property('vn_kv', None, push_undo=False)
-
-            node.step_widget.get_custom_widget().setMaximum(node.get_property('max_step'))
-
-            shunt_index = node.get_property('shunt_index')
-            if shunt_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.shunt.loc[shunt_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, shunt_dialog, 'shunt_index', 'shunt',
+            int_fields=('step', 'max_step'),
+            none_opt_fields=('vn_kv',),
+            range_fields=(('step', None, 'max_step'),),
+            widget_sync=(('step', None, None, 'max_step'),))
 
     def motor_options(self, node):
         """
         Executed function when a Motor node is double clicked.
         """
-        dialog = motor_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.pn_mech_mw.setValue(node.get_property('pn_mech_mw'))
-        dialog.cos_phi.setValue(node.get_property('cos_phi'))
-        dialog.efficiency_percent.setValue(node.get_property('efficiency_percent'))
-        dialog.loading_percent.setValue(node.get_property('loading_percent'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-        dialog.efficiency_n_percent.setValue(node.get_property('efficiency_n_percent'))
-
-        cos_phi_n = node.get_property('cos_phi_n')
-        if isnan(cos_phi_n):
-            dialog.cos_phi_n_check.setChecked(False)
-        else:
-            dialog.cos_phi_n_check.setChecked(True)
-            dialog.cos_phi_n.setValue(cos_phi_n)
-
-        lrc_pu = node.get_property('lrc_pu')
-        if isnan(lrc_pu):
-            dialog.lrc_pu_check.setChecked(False)
-        else:
-            dialog.lrc_pu_check.setChecked(True)
-            dialog.lrc_pu.setValue(lrc_pu)
-
-        rx = node.get_property('rx')
-        if isnan(rx):
-            dialog.rx_check.setChecked(False)
-        else:
-            dialog.rx_check.setChecked(True)
-            dialog.rx.setValue(rx)
-
-        vn_kv = node.get_property('vn_kv')
-        if isnan(vn_kv):
-            dialog.vn_kv_check.setChecked(False)
-        else:
-            dialog.vn_kv_check.setChecked(True)
-            dialog.vn_kv.setValue(vn_kv)
-
-        if dialog.exec():
-            node.set_property('pn_mech_mw', np.round(dialog.pn_mech_mw.value(), 5), push_undo=False)
-            node.set_property('cos_phi', np.round(dialog.cos_phi.value(), 5), push_undo=False)
-            node.set_property('efficiency_percent', np.round(dialog.efficiency_percent.value(), 5), push_undo=False)
-            node.set_property('loading_percent', np.round(dialog.loading_percent.value(), 5), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('efficiency_n_percent', np.round(dialog.efficiency_n_percent.value(), 5), push_undo=False)
-
-            if dialog.cos_phi_n_check.isChecked():
-                node.set_property('cos_phi_n',
-                                  np.round(dialog.cos_phi_n.value(), 5), push_undo=False)
-            else:
-                node.set_property('cos_phi_n', nan, push_undo=False)
-
-            if dialog.lrc_pu_check.isChecked():
-                node.set_property('lrc_pu',
-                                  np.round(dialog.lrc_pu.value(), 5), push_undo=False)
-            else:
-                node.set_property('lrc_pu', nan, push_undo=False)
-
-            if dialog.rx_check.isChecked():
-                node.set_property('rx',
-                                  np.round(dialog.rx.value(), 5), push_undo=False)
-            else:
-                node.set_property('rx', nan, push_undo=False)
-
-            if dialog.vn_kv_check.isChecked():
-                node.set_property('vn_kv',
-                                  np.round(dialog.vn_kv.value(), 5), push_undo=False)
-            else:
-                node.set_property('vn_kv', nan, push_undo=False)
-
-            motor_index = node.get_property('motor_index')
-            if motor_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.motor.loc[motor_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, motor_dialog, 'motor_index', 'motor',
+                                nan_opt_fields=('cos_phi_n', 'lrc_pu', 'rx',
+                                                'vn_kv'))
 
     def ward_options(self, node):
         """
         Executed function when a Ward node is double clicked.
         """
-        dialog = ward_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-
-        dialog.ps_mw.setValue(node.get_property('ps_mw'))
-        dialog.qs_mvar.setValue(node.get_property('qs_mvar'))
-        dialog.pz_mw.setValue(node.get_property('pz_mw'))
-        dialog.qz_mvar.setValue(node.get_property('qz_mvar'))
-
-        if dialog.exec():
-            node.set_property('ps_mw', np.round(dialog.ps_mw.value(), 5), push_undo=False)
-            node.set_property('qs_mvar', np.round(dialog.qs_mvar.value(), 5), push_undo=False)
-            node.set_property('pz_mw', np.round(dialog.pz_mw.value(), 5), push_undo=False)
-            node.set_property('qz_mvar', np.round(dialog.qz_mvar.value(), 5), push_undo=False)
-
-            ward_index = node.get_property('ward_index')
-            if ward_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.ward.loc[ward_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(node, ward_dialog, 'ward_index', 'ward')
 
     def xward_options(self, node):
         """
         Executed function when an Extended Ward node is double clicked.
         """
-        dialog = xward_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
+        self.run_options_dialog(node, xward_dialog, 'ward_index', 'xward')
 
-        dialog.ps_mw.setValue(node.get_property('ps_mw'))
-        dialog.qs_mvar.setValue(node.get_property('qs_mvar'))
-        dialog.pz_mw.setValue(node.get_property('pz_mw'))
-        dialog.qz_mvar.setValue(node.get_property('qz_mvar'))
-        dialog.r_ohm.setValue(node.get_property('r_ohm'))
-        dialog.x_ohm.setValue(node.get_property('x_ohm'))
-        dialog.vm_pu.setValue(node.get_property('vm_pu'))
-        dialog.slack_weight.setValue(node.get_property('slack_weight'))
-
-        if dialog.exec():
-            node.set_property('ps_mw', np.round(dialog.ps_mw.value(), 5), push_undo=False)
-            node.set_property('qs_mvar', np.round(dialog.qs_mvar.value(), 5), push_undo=False)
-            node.set_property('pz_mw', np.round(dialog.pz_mw.value(), 5), push_undo=False)
-            node.set_property('qz_mvar', np.round(dialog.qz_mvar.value(), 5), push_undo=False)
-            node.set_property('r_ohm', np.round(dialog.r_ohm.value(), 5), push_undo=False)
-            node.set_property('x_ohm', np.round(dialog.x_ohm.value(), 5), push_undo=False)
-            node.set_property('vm_pu', np.round(dialog.vm_pu.value(), 5), push_undo=False)
-            node.set_property('slack_weight', np.round(dialog.slack_weight.value(), 5), push_undo=False)
-            
-            ward_index = node.get_property('ward_index')
-            if ward_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.xward.loc[ward_index, name] = node.get_property(name)
-
-            self.session_change_warning()
-            
     def storage_options(self, node):
         """
         Executed function when a Storage node is double clicked.
         """
-        dialog = storage_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-        
-        dialog.controllable.setChecked(node.get_property('controllable'))
-        dialog.sn_mva.setValue(node.get_property('sn_mva'))
-        dialog.scaling.setValue(node.get_property('scaling'))
-        dialog.max_e_mwh.setValue(node.get_property('max_e_mwh'))
-        dialog.min_e_mwh.setValue(node.get_property('min_e_mwh'))
-        dialog.soc_percent.setValue(node.get_property('soc_percent'))
-        dialog.max_p_mw.setValue(node.get_property('max_p_mw'))
-        dialog.min_p_mw.setValue(node.get_property('min_p_mw'))
-        dialog.max_q_mvar.setValue(node.get_property('max_q_mvar'))
-        dialog.min_q_mvar.setValue(node.get_property('min_q_mvar'))
-        
-        dialog.p_mw.setMinimum(node.get_property('min_p_mw'))
-        dialog.p_mw.setMaximum(node.get_property('max_p_mw'))
-        dialog.q_mvar.setMinimum(node.get_property('min_q_mvar'))
-        dialog.q_mvar.setMaximum(node.get_property('max_q_mvar'))
+        self.run_options_dialog(
+            node, storage_dialog, 'storage_index', 'storage',
+            save_rounding={'p_mw': 6, 'q_mvar': 6, 'sn_mva': 6,
+                           'max_e_mwh': 6, 'min_e_mwh': 6,
+                           'max_p_mw': 6, 'min_p_mw': 6,
+                           'max_q_mvar': 6, 'min_q_mvar': 6,
+                           'scaling': 5, 'soc_percent': 5},
+            bool_fields=('controllable',),
+            text_fields=('type',),
+            range_fields=(('p_mw', 'min_p_mw', 'max_p_mw'),
+                          ('q_mvar', 'min_q_mvar', 'max_q_mvar')))
 
-        dialog.p_mw.setValue(node.get_property('p_mw'))
-        dialog.q_mvar.setValue(node.get_property('q_mvar'))
-        
-        dialog.type.setText(node.get_property('type'))
-        
-        if dialog.exec():
-            node.set_property('p_mw', np.round(dialog.p_mw.value(), 6), push_undo=False)
-            node.set_property('q_mvar', np.round(dialog.q_mvar.value(), 6), push_undo=False)
-            node.set_property('sn_mva', np.round(dialog.sn_mva.value(), 6), push_undo=False)
-            node.set_property('scaling', np.round(dialog.scaling.value(), 5), push_undo=False)
-            node.set_property('max_e_mwh', np.round(dialog.max_e_mwh.value(), 6), push_undo=False)
-            node.set_property('min_e_mwh', np.round(dialog.min_e_mwh.value(), 6), push_undo=False)
-            node.set_property('soc_percent', np.round(dialog.soc_percent.value(), 5), push_undo=False)
-            node.set_property('max_p_mw', np.round(dialog.max_p_mw.value(), 6), push_undo=False)
-            node.set_property('min_p_mw', np.round(dialog.min_p_mw.value(), 6), push_undo=False)
-            node.set_property('max_q_mvar', np.round(dialog.max_q_mvar.value(), 6), push_undo=False)
-            node.set_property('min_q_mvar', np.round(dialog.min_q_mvar.value(), 6), push_undo=False)
-            node.set_property('controllable', dialog.controllable.isChecked(), push_undo=False)
-            node.set_property('type', dialog.type.text(), push_undo=False)
-            
-            storage_index = node.get_property('storage_index')
-            if storage_index is not None and node.connected_to_network():
-                for name in node.electrical_properties:
-                    self.net.storage.loc[storage_index, name] = node.get_property(name)
-
-            self.session_change_warning()
-    
     def switch_options(self, node):
         """
         Executed function when a Switch node is double clicked.
         """
-        dialog = switch_dialog(parent=self.main_window)
-        dialog.setWindowTitle(node.get_property('name'))
-        dialog.setWindowIcon(QtGui.QIcon(icon_path))
-        
-        dialog.closed.setChecked(node.get_property('closed'))
-        
-        types = ('None', 'LS', 'CB', 'LBS', 'DS')
-        pos_type = types.index(node.get_property('type'))
-        dialog.type.setCurrentIndex(pos_type)
-        
-        in_ka = node.get_property('in_ka')
-        if isnan(in_ka):
-            dialog.in_ka_check.setChecked(False)
-        else:
-            dialog.in_ka_check.setChecked(True)
-            dialog.in_ka.setValue(in_ka)
-        
-        dialog.z_ohm.setValue(node.get_property('z_ohm'))
-        
-        if dialog.exec():
-            node.set_property('closed', dialog.closed.isChecked(), push_undo=False)
-            
-            pos_type = dialog.type.currentIndex()
-            node.set_property('type', types[pos_type], push_undo=False)
-            
-            if dialog.in_ka_check.isChecked():
-                node.set_property('in_ka', np.round(dialog.in_ka.value(), 6), push_undo=False)
-            else:
-                node.set_property('in_ka', float('NaN'), push_undo=False)
-            
-            node.set_property('z_ohm', np.round(dialog.z_ohm.value(), 6), push_undo=False)
-            
-            switch_index = node.get_property('switch_index')
-            if switch_index is not None:
-                for name in node.electrical_properties:
-                    self.net.switch.loc[switch_index, name] = node.get_property(name)
-
-            self.session_change_warning()
+        self.run_options_dialog(
+            node, switch_dialog, 'switch_index', 'switch',
+            bool_fields=('closed',),
+            enum_fields={'type': ('None', 'LS', 'CB', 'LBS', 'DS')},
+            nan_opt_fields=('in_ka',),
+            save_rounding={'in_ka': 6, 'z_ohm': 6},
+            guard_connected=False)
 
     def svc_options(self, node):
         """
