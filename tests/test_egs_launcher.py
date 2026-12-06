@@ -40,9 +40,10 @@ def test_launcher_module_is_light():
 def test_full_boot_smoke():
     """The launcher must boot the full application and enter the event loop.
 
-    The subprocess is killed after a grace period; staying alive means the
-    application reached the Qt event loop without crashing. An early exit
-    (any code other than the kill signal) means a boot failure.
+    The subprocess is killed after a grace period via subprocess's own
+    timeout (portable: no external 'timeout' binary). Staying alive means
+    the application reached the Qt event loop without crashing. An early
+    exit means a boot failure.
     """
     boot = (
         "import sys;"
@@ -51,13 +52,17 @@ def test_full_boot_smoke():
         "main()"
     )
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
-    result = subprocess.run(['timeout', '-s', 'KILL', '45',
-                             sys.executable, '-c', boot],
-                            capture_output=True, text=True, timeout=90, env=env)
-    if result.returncode != -9 and result.returncode != 137:
-        raise AssertionError(
-            f'application did not stay alive until the kill '
-            f'(returncode {result.returncode}):\n{result.stderr}')
+    try:
+        result = subprocess.run([sys.executable, '-c', boot],
+                                capture_output=True, text=True, timeout=45,
+                                env=env)
+    except subprocess.TimeoutExpired:
+        # Still running when the grace period ended: the application
+        # reached the Qt event loop without crashing. Expected outcome.
+        return
+    raise AssertionError(
+        f'application did not stay alive until the subprocess timeout '
+        f'(returncode {result.returncode}):\n{result.stderr}')
 
 
 if __name__ == '__main__':

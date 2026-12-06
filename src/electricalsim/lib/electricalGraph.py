@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import os
+import threading
 import warnings
 from math import isnan, nan
 import pickle
@@ -57,15 +58,22 @@ root_directory, _ = os.path.split(directory)
 icon_path = os.path.join(root_directory, 'icons', 'app_icon.png')
 
 _notifier = None
+_notifier_lock = threading.Lock()
 
 
 def _get_notifier():
-    """Create the desktop notifier lazily to keep application start-up fast."""
+    """Create the desktop notifier lazily to keep application start-up fast.
+
+    Thread-safe: the update check already runs in a thread pool, so the
+    first notification can come from a non-main thread.
+    """
     global _notifier
     if _notifier is None:
-        from desktop_notifier import Icon, DesktopNotifierSync  # lazy import
-        _notifier = DesktopNotifierSync(app_name='Electrical Grid Simulator',
-                                        app_icon=Icon(uri=icon_path))
+        with _notifier_lock:
+            if _notifier is None:
+                from desktop_notifier import Icon, DesktopNotifierSync  # lazy import
+                _notifier = DesktopNotifierSync(app_name='Electrical Grid Simulator',
+                                                app_icon=Icon(uri=icon_path))
     return _notifier
 
 allowed_connections = (
