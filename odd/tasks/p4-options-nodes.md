@@ -41,6 +41,10 @@ T5 (S1,S3): Generalize shared node-class boilerplate in main_components.py.
     (tests/dump_node_widgets.py) identical before/after.
 T6 (S2,S3): Full verification: all tests + boot smoke + user GUI
 confirmation on real old .egs files. Commit: pending
+    PARTIAL 2026-12-06: version bumped to 0.0.8.24.dev2 (maintainer noted
+    .dev1 is already the latest on the remote; DATE 2026-12-06 in
+    version.py). Full suite green (7/7 incl. boot smoke). PENDING: maintainer
+    GUI confirmation on real old .egs session files before packaging.
 
 ## Log
 
