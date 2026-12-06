@@ -4,10 +4,8 @@ import os
 import configparser
 import re
 
-import requests
 from PySide6 import QtWidgets, QtGui, QtCore
 import qtawesome as qta
-from pynput.keyboard import Key, Controller
 from platformdirs import user_config_dir
 
 from NodeGraphQt6.constants import PortEnum
@@ -80,6 +78,7 @@ def simulate_ESC_key():
     This is used for avoiding freezes due to a Qt error with
     open/save dialogs (workaround).
     """
+    from pynput.keyboard import Key, Controller  # lazy import
     keyboard = Controller()
     keyboard.press(Key.esc)
     keyboard.release(Key.esc)
@@ -89,6 +88,7 @@ def simulate_H_key():
     """
     Simulate the press and release of H key.
     """
+    from pynput.keyboard import Controller  # lazy import
     keyboard = Controller()
     keyboard.press('h')
     keyboard.release('h')
@@ -98,6 +98,7 @@ def simulate_V_key():
     """
     Simulate the press and release of V key.
     """
+    from pynput.keyboard import Controller  # lazy import
     keyboard = Controller()
     keyboard.press('v')
     keyboard.release('v')
@@ -754,6 +755,8 @@ def check_new_version():
     and False otherwise. The second argument is the latest version available.
     The first output argument is None if there is a connection problem.
     """
+    import requests  # lazy import
+
     url = 'https://pypi.org/pypi/electricalsim/json'
     try:
         response = requests.get(url)

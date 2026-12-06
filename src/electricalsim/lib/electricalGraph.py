@@ -12,7 +12,6 @@ from PySide6 import QtGui, QtWidgets, QtCore
 import pandapower as pp
 from pandapower.toolbox import drop_buses, drop_elements, drop_elements_simple, \
                               drop_lines, drop_trafos
-from desktop_notifier import Icon, Urgency, DesktopNotifierSync
 
 import qtawesome as qta
 
@@ -57,9 +56,17 @@ directory = os.path.dirname(__file__)
 root_directory, _ = os.path.split(directory)
 icon_path = os.path.join(root_directory, 'icons', 'app_icon.png')
 
-icon_notifications = Icon(uri=icon_path)
-notifier = DesktopNotifierSync(app_name='Electrical Grid Simulator',
-                               app_icon=icon_notifications)
+_notifier = None
+
+
+def _get_notifier():
+    """Create the desktop notifier lazily to keep application start-up fast."""
+    global _notifier
+    if _notifier is None:
+        from desktop_notifier import Icon, DesktopNotifierSync  # lazy import
+        _notifier = DesktopNotifierSync(app_name='Electrical Grid Simulator',
+                                        app_icon=Icon(uri=icon_path))
+    return _notifier
 
 allowed_connections = (
     {'BusNode.BusNode', 'LineNode.LineNode'},
@@ -5852,12 +5859,14 @@ class ElectricalGraph(NodeGraph):
           - SUCCESS
           - WARNING
         """
+        from desktop_notifier import Urgency  # lazy import
+
         if type_ in ('WARNING', 'ERROR'):
-            notifier.send(title=title, message=message,
-                          urgency=Urgency.Critical, timeout=duration)
+            _get_notifier().send(title=title, message=message,
+                                 urgency=Urgency.Critical, timeout=duration)
         else:
-            notifier.send(title=title, message=message,
-                          urgency=Urgency.Normal, timeout=duration)
+            _get_notifier().send(title=title, message=message,
+                                 urgency=Urgency.Normal, timeout=duration)
 
     def _callback_updates_finished(self, future):
         self.signals.update_check_done.emit(future.result())

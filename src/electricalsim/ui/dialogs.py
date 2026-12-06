@@ -13,14 +13,6 @@ from PySide6 import QtGui, QtCore, QtWidgets
 import qtawesome as qta
 import qdarktheme2
 
-from matplotlib.figure import Figure
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
-from matplotlib.ticker import MaxNLocator
-from matplotlib import rc
-
-from fuzzysearch import find_near_matches
-
 from lib.table_widget import TableWidget, TableWidgetWithCopy
 from lib.auxiliary import icon_for_type, natsort2, open_power_flow_documentation, add_diag_animation
 from version import VERSION, DATE, AUTHOR, CONTACT
@@ -29,7 +21,27 @@ directory = os.path.dirname(__file__)
 font = {'family' : 'sans-serif',
         'weight' : 'regular',
         'size'   : 14}
-rc('font', **font)
+
+
+def _apply_matplotlib_font():
+    """Apply the EGS font settings to matplotlib.
+
+    matplotlib is imported lazily to keep application start-up fast.
+    """
+    from matplotlib import rc
+    rc('font', **font)
+
+
+def _mpl_names():
+    """Import matplotlib lazily and return (Figure, FigureCanvas, MaxNLocator).
+
+    matplotlib is only needed by the Power Flow dialog; importing it at module
+    level would slow down application start-up.
+    """
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+    from matplotlib.ticker import MaxNLocator
+    return Figure, FigureCanvas, MaxNLocator
 
 
 def return_qtwindow(path_ui_file):
@@ -1274,6 +1286,7 @@ def search_node_dialog(all_nodes, parent, search_node_button=None):
     dialog.scrollArea.setWidgetResizable(True)
 
     def nodes_found(text):
+        from fuzzysearch import find_near_matches  # lazy import
         dialog.scrollArea.takeWidget()  # Removing list...
         if text=='':
             list_all_nodes()
@@ -1407,50 +1420,66 @@ def export_dialog(parent, export_button=None):
     return dialog
 
 
-class Toolbar_Matplotlib_custom(NavigationToolbar):
+_toolbar_class = None
+
+
+def get_toolbar_class():
+    """Build and cache the custom matplotlib toolbar class.
+
+    The class inherits from matplotlib's NavigationToolbar, so matplotlib has
+    to be imported lazily to keep application start-up fast.
     """
-    Custom Matplotlib toolbar.
-    """
-    def __init__(self, plotCanvas, frame, theme):
-        NavigationToolbar.__init__(self, plotCanvas, frame)
-        
-        # Removing unused buttons
-        self.removeAction(self.actions()[-4])
-        self.removeAction(self.actions()[-4])
-        
-        # Custom icons
-        btn_save = self.actions()[-2]
-        btn_save.setIcon(qta.icon('ph.floppy-disk'))
-        
-        btn_zoom = self.actions()[-4]
-        btn_zoom.setIcon(qta.icon('ph.magnifying-glass-plus'))
-        
-        btn_move = self.actions()[-5]
-        btn_move.setIcon(qta.icon('ph.arrows-out-cardinal'))
-        
-        btn_arrow_right = self.actions()[-7]
-        btn_arrow_right.setIcon(qta.icon('ph.arrow-right'))
-        
-        btn_arrow_left = self.actions()[-8]
-        btn_arrow_left.setIcon(qta.icon('ph.arrow-left'))
-        
-        btn_reset_zoom = self.actions()[-9]
-        btn_reset_zoom.setIcon(qta.icon('ph.house'))
-        
-        # Setting the backgroud color and theme:
-        if theme in ('light', 'auto'):
-            style_toolbar = qdarktheme2.load_stylesheet('light')
-            style_toolbar = style_toolbar.replace(
-                'background:rgba(235, 235, 235, 1.000)',
-                'background:rgba(248, 249, 250, 1.000)'
-                                                )
-        elif theme=='dark':
-            style_toolbar = qdarktheme2.load_stylesheet('dark')
-            style_toolbar = style_toolbar.replace(
-                'background:rgba(51, 51, 51, 1.000)',
-                'background:rgba(32, 33, 36, 1.000)'
-                                                )
-        self.setStyleSheet(style_toolbar)
+    global _toolbar_class
+    if _toolbar_class is None:
+        from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
+
+        class Toolbar_Matplotlib_custom(NavigationToolbar):
+            """
+            Custom Matplotlib toolbar.
+            """
+            def __init__(self, plotCanvas, frame, theme):
+                NavigationToolbar.__init__(self, plotCanvas, frame)
+
+                # Removing unused buttons
+                self.removeAction(self.actions()[-4])
+                self.removeAction(self.actions()[-4])
+
+                # Custom icons
+                btn_save = self.actions()[-2]
+                btn_save.setIcon(qta.icon('ph.floppy-disk'))
+
+                btn_zoom = self.actions()[-4]
+                btn_zoom.setIcon(qta.icon('ph.magnifying-glass-plus'))
+
+                btn_move = self.actions()[-5]
+                btn_move.setIcon(qta.icon('ph.arrows-out-cardinal'))
+
+                btn_arrow_right = self.actions()[-7]
+                btn_arrow_right.setIcon(qta.icon('ph.arrow-right'))
+
+                btn_arrow_left = self.actions()[-8]
+                btn_arrow_left.setIcon(qta.icon('ph.arrow-left'))
+
+                btn_reset_zoom = self.actions()[-9]
+                btn_reset_zoom.setIcon(qta.icon('ph.house'))
+
+                # Setting the backgroud color and theme:
+                if theme in ('light', 'auto'):
+                    style_toolbar = qdarktheme2.load_stylesheet('light')
+                    style_toolbar = style_toolbar.replace(
+                        'background:rgba(235, 235, 235, 1.000)',
+                        'background:rgba(248, 249, 250, 1.000)'
+                    )
+                elif theme=='dark':
+                    style_toolbar = qdarktheme2.load_stylesheet('dark')
+                    style_toolbar = style_toolbar.replace(
+                        'background:rgba(51, 51, 51, 1.000)',
+                        'background:rgba(32, 33, 36, 1.000)'
+                    )
+                self.setStyleSheet(style_toolbar)
+
+        _toolbar_class = Toolbar_Matplotlib_custom
+    return _toolbar_class
 
 
 class WorkerSignals(QtCore.QObject):
@@ -1912,6 +1941,11 @@ class Power_Flow_Dialog(QtWidgets.QDialog):
             facecolor_figure = [0.1254902 , 0.12941176, 0.14117647]
             
         self.list_of_figures = []
+
+        # matplotlib is imported lazily (see _mpl_names / get_toolbar_class):
+        Figure, FigureCanvas, MaxNLocator = _mpl_names()
+        _apply_matplotlib_font()
+        Toolbar_Matplotlib_custom = get_toolbar_class()
         
         # Voltage magnitudes plot:
         self.layout_vm = QtWidgets.QVBoxLayout()
@@ -2245,6 +2279,7 @@ class Power_Flow_Dialog(QtWidgets.QDialog):
                 self.ax_line_vm.set_xlabel('AC line')
                 self.ax_line_vm.set_ylabel('Voltage magnitude (p.u.)')
                 self.ax_line_vm.set_title(title_line_vm)
+                from matplotlib.ticker import MaxNLocator  # lazy import
                 self.ax_line_vm.xaxis.set_major_locator(MaxNLocator(integer=True))  # xticks int
                 self.ax_line_vm.tick_params(axis='x', labelrotation=90)
 
