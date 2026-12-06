@@ -29,7 +29,16 @@ T4 (S1,S3): Design + implement the options dispatcher (spec-driven) behind
 the existing method names, element group by element group, green tests per
 group. Commit: pending
 T5 (S1,S3): Generalize shared node-class boilerplate in main_components.py.
-Commit: pending
+    DONE 2026-12-06: FlippableNodeMixin (13 identical flip() overrides;
+    BaseNode2.flip() stays a no-op because the flip_nodes hotkey calls
+    flip() on any selected node), connected_to_network default (single-port)
+    + _connected_ports_product helper (9 two-port + 2 three-port classes),
+    generic all-ports node_switch_connected in BaseNode2 (8 overrides),
+    BaseNode2.add_spin_widget() replacing 21 QSpinBoxWrapper boilerplate
+    blocks. Manual ImageWrapper blocks left as-is (non-equivalent variants:
+    resource vs file-path styles, set_model differences). Equivalence proven
+    by normalized-AST method-body comparison + full widget-state dump
+    (tests/dump_node_widgets.py) identical before/after.
 T6 (S2,S3): Full verification: all tests + boot smoke + user GUI
 confirmation on real old .egs files. Commit: pending
 
@@ -97,3 +106,17 @@ the ~950-line re-indentation inflates the diff beyond the reviewer context
 budget). Maintainer decision: leave this exact candidate unreviewed; the test
 suite (round-trip + options harness + boot smoke) covers it. Future smaller
 commits get reviewed normally.
+L13: T5 baseline repair (pre-existing failures at HEAD, not caused by T5):
+(1) test_bus_dc_switch_connected_and_removal used a bare create_node, which
+never assigns bus_index (only add_bus_dc does); it passed before only because
+an older pandapower did not validate create_switch(bus=None). Fixed to use
+add_bus_dc() and membership assertion (same bus on both switch ports yields
+the switch twice, as with BusNode).
+(2) Discovered app-level gap: current pandapower 3.x keeps DC buses in the
+separate net.bus_dc table, so pp.create_switch cannot attach a switch
+element to a DC bus — attaching a switch to a DC bus fails at runtime.
+Reported to the maintainer; the test stubs create_switch to pin the
+node-level regression.
+(3) remove_bus_dc now dedupes node_switch_connected() results (a switch on
+more than one port was deleted twice, crashing with a model KeyError).
+Committed as 9457512.

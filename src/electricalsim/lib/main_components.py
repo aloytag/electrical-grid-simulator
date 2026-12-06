@@ -417,12 +417,117 @@ class BaseNode2(BaseNode):
         model = self.model
         self.set_model(model)
 
+    def add_spin_widget(self, name=None, label=None, widget_type=None,
+                        slot=None, decimals=None, minimum=None,
+                        maximum=None, single_step=None):
+        """
+        Create a QSpinBoxWrapper custom widget, configure it and add it to
+        the node. Replaces the per-class widget boilerplate; when name or
+        label are omitted the QSpinBoxWrapper defaults are kept
+        ('tap_pos' / 'Tap').
+
+        Returns the wrapper; the caller stores it as an attribute
+        (e.g. self.p_mw_widget) to keep the attribute names unchanged.
+        """
+        if widget_type is None:
+            wrapper = QSpinBoxWrapper(self.view)
+        else:
+            wrapper = QSpinBoxWrapper(self.view, widget_type=widget_type)
+        if name is not None:
+            wrapper.set_name(name)
+        if label is not None:
+            wrapper.set_label(label)
+        widget = wrapper.get_custom_widget()
+        if slot is not None:
+            widget.valueChanged.connect(slot)
+        if decimals is not None:
+            widget.setDecimals(decimals)
+        if minimum is not None:
+            widget.setMinimum(minimum)
+        if maximum is not None:
+            widget.setMaximum(maximum)
+        if single_step is not None:
+            widget.setSingleStep(single_step)
+        self.add_custom_widget(wrapper, tab=None)
+        return wrapper
+
     @property
     def single_port_node(self):
         """
         Property: True if the node has only one port, False otherwise.
         """
         return len(self.input_ports() + self.output_ports())==1
+
+
+    def connected_to_network(self):
+        """
+        Returns the number of connections between this node and the
+        network (to a bus) through its single port. Returns 0 otherwise.
+        """
+        try:
+            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
+        except IndexError:
+            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
+        return connections
+
+    def _connected_ports_product(self, input_port, output_ports):
+        """
+        Product of the connection counts of one input port and several
+        output ports: zero unless every given port is connected.
+        """
+        product = len(self.connected_input_nodes()[input_port])
+        for port in output_ports:
+            product *= len(self.connected_output_nodes()[port])
+        return product
+
+    def node_switch_connected(self):
+        """
+        Returns a list of SwitchNode connected to any of this node's ports.
+        Returns an empty list if no switch is connected.
+        """
+        switches = []
+        in_dict = self.connected_input_nodes()
+        for port in self.input_ports():
+            for node in in_dict[port]:
+                if node.type_ == 'SwitchNode.SwitchNode':
+                    switches.append(node)
+        out_dict = self.connected_output_nodes()
+        for port in self.output_ports():
+            for node in out_dict[port]:
+                if node.type_ == 'SwitchNode.SwitchNode':
+                    switches.append(node)
+        return switches
+
+class FlippableNodeMixin(BaseNode2):
+    """
+    Mixin for the single-port node classes whose input/output port can be
+    flipped (gens, loads, shunts, storage, FACTS...).
+
+    BaseNode2.flip() stays a no-op on purpose: the flip_nodes hotkey calls
+    flip() on any selected node, and classes that must never flip (buses,
+    lines, trafos...) rely on it doing nothing.
+    """
+
+    def flip(self):
+        """
+        Flip the node (change the input ports by an output port, or Vice versa).
+        """
+        try:
+            output_port = self.output_ports()[0]
+            output_port.clear_connections(push_undo=False)
+            self.delete_output(0)
+            self.output_port = None
+            self.input_port = self.add_input(name='')
+            self.input_port.port_deletion_allowed = True
+            self.set_property('fliped', False, push_undo=False)
+        except IndexError:
+            input_port = self.input_ports()[0]
+            input_port.clear_connections(push_undo=False)
+            self.delete_input(0)
+            self.input_port = None
+            self.output_port = self.add_output(name='', multi_output=False)
+            self.output_port.port_deletion_allowed = True
+            self.set_property('fliped', True, push_undo=False)
 
 
 # class BusNode(BaseNode2):
@@ -471,25 +576,6 @@ class BusNode(BaseNode2):
         
         self.create_property('bus_index', None)
         
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the bus.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        in_dict = self.connected_input_nodes()
-        inputs_nodes = in_dict[self.input_port] + in_dict[self.input_port2]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        out_dict = self.connected_output_nodes()
-        outputs_nodes = out_dict[self.output_port] + out_dict[self.output_port2]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
-
-
 class BusDCNode(BaseNode2):
     __identifier__ = 'BusDCNode'
     NODE_NAME = 'BusDCNode'
@@ -505,26 +591,6 @@ class BusDCNode(BaseNode2):
         self.set_color(117, 117, 117)
         
         self.create_property('bus_index', None)
-        
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the bus.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        in_dict = self.connected_input_nodes()
-        inputs_nodes = in_dict[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        out_dict = self.connected_output_nodes()
-        outputs_nodes = out_dict[self.output_port]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
-
-
         
 class LineNode(BaseNode2):
     __identifier__ = 'LineNode'
@@ -549,29 +615,11 @@ class LineNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the line node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the line.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
 
 
 class StdLineNode(BaseNode2):
@@ -594,31 +642,13 @@ class StdLineNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the line node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the line.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
-    
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
+
 class DCLineNode(BaseNode2):
     __identifier__ = 'DCLineNode'
     NODE_NAME = 'DCLineNode'
@@ -641,15 +671,14 @@ class DCLineNode(BaseNode2):
         self.create_property('line_index', None)
             
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('p_mw')
-        self.p_mw_widget.set_label('P (MW)')
-        # self.p_mw_widget.set_custom_widget(QtWidgets.QDoubleSpinBox())
-        # self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(4)
-        self.p_mw_widget.get_custom_widget().setMinimum(0.0001)
-        self.p_mw_widget.get_custom_widget().setMaximum(5000.0)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'p_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='p_mw',
+            label='P (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            decimals=4,
+            minimum=0.0001,
+            maximum=5000.0,
+            )  # Adds the 'p_mw' property.
         self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
         
     def update_p_mw(self, value):
@@ -666,15 +695,13 @@ class DCLineNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the line node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
+
 class ImpedanceNode(BaseNode2):
     __identifier__ = 'ImpedanceNode'
     NODE_NAME = 'ImpedanceNode'
@@ -696,15 +723,13 @@ class ImpedanceNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the impedance node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
+
 class TrafoNode(BaseNode2):
     __identifier__ = 'TrafoNode'
     NODE_NAME = 'TrafoNode'
@@ -731,9 +756,9 @@ class TrafoNode(BaseNode2):
         self.add_image('transformer.svg')
             
         # add custom widget to node with "node.view" as the parent.
-        self.tap_pos_widget = QSpinBoxWrapper(self.view)
-        self.tap_pos_widget.get_custom_widget().valueChanged.connect(self.update_tap_pos)
-        self.add_custom_widget(self.tap_pos_widget, tab=None)  # Adds the 'tap_pos' property.
+        self.tap_pos_widget = self.add_spin_widget(
+            slot=self.update_tap_pos,
+            )  # Adds the 'tap_pos' property.
         
     def update_tap_pos(self, value):
         """
@@ -756,30 +781,12 @@ class TrafoNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the transformer node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the trafo.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
 
 class StdTrafoNode(BaseNode2):
     __identifier__ = 'StdTrafoNode'
@@ -804,9 +811,9 @@ class StdTrafoNode(BaseNode2):
         self.add_image('transformer.svg')
             
         # add custom widget to node with "node.view" as the parent.
-        self.tap_pos_widget = QSpinBoxWrapper(self.view)
-        self.tap_pos_widget.get_custom_widget().valueChanged.connect(self.update_tap_pos)
-        self.add_custom_widget(self.tap_pos_widget, tab=None)  # Adds the 'tap_pos' property.
+        self.tap_pos_widget = self.add_spin_widget(
+            slot=self.update_tap_pos,
+            )  # Adds the 'tap_pos' property.
         
     def update_tap_pos(self, value):
         """
@@ -822,29 +829,11 @@ class StdTrafoNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the transformer node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the trafo.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
 
 
 class Trafo3wNode(BaseNode2):
@@ -878,9 +867,9 @@ class Trafo3wNode(BaseNode2):
         self.add_image('3w-transformer.svg')
             
         # add custom widget to node with "node.view" as the parent.
-        self.tap_pos_widget = QSpinBoxWrapper(self.view)
-        self.tap_pos_widget.get_custom_widget().valueChanged.connect(self.update_tap_pos)
-        self.add_custom_widget(self.tap_pos_widget, tab=None)  # Adds the 'tap_pos' property.
+        self.tap_pos_widget = self.add_spin_widget(
+            slot=self.update_tap_pos,
+            )  # Adds the 'tap_pos' property.
         
     def update_tap_pos(self, value):
         """
@@ -896,35 +885,12 @@ class Trafo3wNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the transformer node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        port and both output ports: 0 unless all are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected1 = len(self.connected_output_nodes()[self.output_port1])
-        outputs_connected2 = len(self.connected_output_nodes()[self.output_port2])
-        
-        return inputs_connected * outputs_connected1 * outputs_connected2
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the trafo.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port1]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port2]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port1, self.output_port2))
+
 
 class StdTrafo3wNode(BaseNode2):
     __identifier__ = 'StdTrafo3wNode'
@@ -950,9 +916,9 @@ class StdTrafo3wNode(BaseNode2):
         self.add_image('3w-transformer.svg')
             
         # add custom widget to node with "node.view" as the parent.
-        self.tap_pos_widget = QSpinBoxWrapper(self.view)
-        self.tap_pos_widget.get_custom_widget().valueChanged.connect(self.update_tap_pos)
-        self.add_custom_widget(self.tap_pos_widget, tab=None)  # Adds the 'tap_pos' property.
+        self.tap_pos_widget = self.add_spin_widget(
+            slot=self.update_tap_pos,
+            )  # Adds the 'tap_pos' property.
         
     def update_tap_pos(self, value):
         """
@@ -968,37 +934,14 @@ class StdTrafo3wNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the transformer node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        port and both output ports: 0 unless all are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected1 = len(self.connected_output_nodes()[self.output_port1])
-        outputs_connected2 = len(self.connected_output_nodes()[self.output_port2])
-        
-        return inputs_connected * outputs_connected1 * outputs_connected2
-    
-    def node_switch_connected(self):
-        """
-        Returns a list of SwitchNode connected to the trafo.
-        Returns an empty list if no switch is connected.
-        """
-        switches = []
-        inputs_nodes = self.connected_input_nodes()[self.input_port]
-        for node in inputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port1]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        outputs_nodes = self.connected_output_nodes()[self.output_port2]
-        for node in outputs_nodes:
-            if node.type_=='SwitchNode.SwitchNode':
-                switches.append(node)
-        return switches
+        return self._connected_ports_product(
+            self.input_port, (self.output_port1, self.output_port2))
 
 
-class GenNode(BaseNode2):
+class GenNode(FlippableNodeMixin):
     __identifier__ = 'GenNode'
     NODE_NAME = 'GenNode'
     
@@ -1038,38 +981,35 @@ class GenNode(BaseNode2):
         self.add_image('generator.svg')
                 
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('p_mw')
-        self.p_mw_widget.set_label('Pg (MW)')
-        
-        self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(5)
-        # max_p = self.get_property('max_p_mw')
-        # if max_p is not None:
-        #     self.p_mw_widget.get_custom_widget().setMaximum(max_p)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'p_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='p_mw',
+            label='Pg (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_p_mw,
+            decimals=5,
+            )  # Adds the 'p_mw' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.scaling_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.scaling_widget.set_name('scaling')
-        self.scaling_widget.set_label('Scaling Pg')
-        self.scaling_widget.get_custom_widget().valueChanged.connect(self.update_scaling)
-        self.scaling_widget.get_custom_widget().setDecimals(3)
-        self.scaling_widget.get_custom_widget().setMinimum(0.0)
-        self.scaling_widget.get_custom_widget().setMaximum(2.0)
-        self.scaling_widget.get_custom_widget().setSingleStep(0.1)
-        self.add_custom_widget(self.scaling_widget, tab=None)  # Adds the 'scaling' property.
+        self.scaling_widget = self.add_spin_widget(
+            name='scaling',
+            label='Scaling Pg',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_scaling,
+            decimals=3,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.1,
+            )  # Adds the 'scaling' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.vm_pu_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.vm_pu_widget.set_name('vm_pu')
-        self.vm_pu_widget.set_label('Vm (p.u.)')
-        self.vm_pu_widget.get_custom_widget().valueChanged.connect(self.update_vm_pu)
-        self.vm_pu_widget.get_custom_widget().setDecimals(4)
-        # self.vm_pu_widget.get_custom_widget().setMinimum(0.0001)
-        # self.vm_pu_widget.get_custom_widget().setMaximum(5000.0)
-        self.vm_pu_widget.get_custom_widget().setSingleStep(0.01)
-        self.add_custom_widget(self.vm_pu_widget, tab=None)  # Adds the 'vm_pu' property.
+        self.vm_pu_widget = self.add_spin_widget(
+            name='vm_pu',
+            label='Vm (p.u.)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_vm_pu,
+            decimals=4,
+            single_step=0.01,
+            )  # Adds the 'vm_pu' property.
         
     def update_p_mw(self, value):
         """
@@ -1107,40 +1047,7 @@ class GenNode(BaseNode2):
         if gen_index is not None and self.connected_to_network():
             self.graph.net.gen.loc[gen_index, 'vm_pu'] = value
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)        
-            
-    def connected_to_network(self):
-        """
-        Returns True if the generator node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class SGenNode(BaseNode2):
+class SGenNode(FlippableNodeMixin):
     __identifier__ = 'SGenNode'
     NODE_NAME = 'SGenNode'
     
@@ -1172,37 +1079,36 @@ class SGenNode(BaseNode2):
         self.add_image('generator.svg')
                 
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('p_mw')
-        self.p_mw_widget.set_label('Pg (MW)')
-        self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(5)
-        # self.p_mw_widget.get_custom_widget().setMinimum(0.0001)
-        # self.p_mw_widget.get_custom_widget().setMaximum(5000.0)
-        self.p_mw_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'p_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='p_mw',
+            label='Pg (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_p_mw,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'p_mw' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.q_mvar_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.q_mvar_widget.set_name('q_mvar')
-        self.q_mvar_widget.set_label('Qg (Mvar)')
-        self.q_mvar_widget.get_custom_widget().valueChanged.connect(self.update_q_mvar)
-        self.q_mvar_widget.get_custom_widget().setDecimals(5)
-        # self.q_mvar_widget.get_custom_widget().setMinimum(0.0001)
-        # self.q_mvar_widget.get_custom_widget().setMaximum(5000.0)
-        self.q_mvar_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.q_mvar_widget, tab=None)  # Adds the 'q_mvar' property.
+        self.q_mvar_widget = self.add_spin_widget(
+            name='q_mvar',
+            label='Qg (Mvar)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_q_mvar,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'q_mvar' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.scaling_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.scaling_widget.set_name('scaling')
-        self.scaling_widget.set_label('Scaling')
-        self.scaling_widget.get_custom_widget().valueChanged.connect(self.update_scaling)
-        self.scaling_widget.get_custom_widget().setDecimals(3)
-        self.scaling_widget.get_custom_widget().setMinimum(0.0)
-        self.scaling_widget.get_custom_widget().setMaximum(2.0)
-        self.scaling_widget.get_custom_widget().setSingleStep(0.1)
-        self.add_custom_widget(self.scaling_widget, tab=None)  # Adds the 'scaling' property.
+        self.scaling_widget = self.add_spin_widget(
+            name='scaling',
+            label='Scaling',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_scaling,
+            decimals=3,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.1,
+            )  # Adds the 'scaling' property.
         
     def update_p_mw(self, value):
         """
@@ -1241,40 +1147,7 @@ class SGenNode(BaseNode2):
         if gen_index is not None and self.connected_to_network():
             self.graph.net.sgen.loc[gen_index, 'scaling'] = np.round(value, 5)
             
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-    
-    def connected_to_network(self):
-        """
-        Returns True if the generator node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class ASGenNode(BaseNode2):
+class ASGenNode(FlippableNodeMixin):
     __identifier__ = 'ASGenNode'
     NODE_NAME = 'ASGenNode'
     
@@ -1302,40 +1175,7 @@ class ASGenNode(BaseNode2):
         self.create_property('gen_index', None)
         self.add_image('generator.svg')
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the generator node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class ExtGridNode(BaseNode2):
+class ExtGridNode(FlippableNodeMixin):
     __identifier__ = 'ExtGridNode'
     NODE_NAME = 'ExtGridNode'
     
@@ -1366,15 +1206,16 @@ class ExtGridNode(BaseNode2):
         self.add_image('ext_grid.svg')
         
         # add custom widget to node with "node.view" as the parent.
-        self.vm_pu_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.vm_pu_widget.set_name('vm_pu')
-        self.vm_pu_widget.set_label('Vm (p.u.)')
-        self.vm_pu_widget.get_custom_widget().valueChanged.connect(self.update_vm_pu)
-        self.vm_pu_widget.get_custom_widget().setDecimals(4)
-        self.vm_pu_widget.get_custom_widget().setMinimum(0.0)
-        self.vm_pu_widget.get_custom_widget().setMaximum(2.0)
-        self.vm_pu_widget.get_custom_widget().setSingleStep(0.01)
-        self.add_custom_widget(self.vm_pu_widget, tab=None)  # Adds the 'vm_pu' property.
+        self.vm_pu_widget = self.add_spin_widget(
+            name='vm_pu',
+            label='Vm (p.u.)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_vm_pu,
+            decimals=4,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.01,
+            )  # Adds the 'vm_pu' property.
             
     def update_vm_pu(self, value):
         """
@@ -1388,40 +1229,7 @@ class ExtGridNode(BaseNode2):
         if grid_index is not None and self.connected_to_network():
             self.graph.net.ext_grid.loc[grid_index, 'vm_pu'] = value
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the external grid node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class LoadNode(BaseNode2):
+class LoadNode(FlippableNodeMixin):
     __identifier__ = 'LoadNode'
     NODE_NAME = 'LoadNode'
     
@@ -1473,37 +1281,36 @@ class LoadNode(BaseNode2):
         self.set_model(model)
                 
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('p_mw')
-        self.p_mw_widget.set_label('Pd (MW)')
-        self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(5)
-        # self.p_mw_widget.get_custom_widget().setMinimum(0.0001)
-        # self.p_mw_widget.get_custom_widget().setMaximum(5000.0)
-        self.p_mw_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'p_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='p_mw',
+            label='Pd (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_p_mw,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'p_mw' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.q_mvar_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.q_mvar_widget.set_name('q_mvar')
-        self.q_mvar_widget.set_label('Qd (Mvar)')
-        self.q_mvar_widget.get_custom_widget().valueChanged.connect(self.update_q_mvar)
-        self.q_mvar_widget.get_custom_widget().setDecimals(5)
-        # self.q_mvar_widget.get_custom_widget().setMinimum(0.0001)
-        # self.q_mvar_widget.get_custom_widget().setMaximum(5000.0)
-        self.q_mvar_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.q_mvar_widget, tab=None)  # Adds the 'q_mvar' property.
+        self.q_mvar_widget = self.add_spin_widget(
+            name='q_mvar',
+            label='Qd (Mvar)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_q_mvar,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'q_mvar' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.scaling_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.scaling_widget.set_name('scaling')
-        self.scaling_widget.set_label('Scaling')
-        self.scaling_widget.get_custom_widget().valueChanged.connect(self.update_scaling)
-        self.scaling_widget.get_custom_widget().setDecimals(3)
-        self.scaling_widget.get_custom_widget().setMinimum(0.0)
-        self.scaling_widget.get_custom_widget().setMaximum(2.0)
-        self.scaling_widget.get_custom_widget().setSingleStep(0.1)
-        self.add_custom_widget(self.scaling_widget, tab=None)  # Adds the 'scaling' property.
+        self.scaling_widget = self.add_spin_widget(
+            name='scaling',
+            label='Scaling',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_scaling,
+            decimals=3,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.1,
+            )  # Adds the 'scaling' property.
         
     def update_p_mw(self, value):
         """
@@ -1542,51 +1349,7 @@ class LoadNode(BaseNode2):
         if load_index is not None and self.connected_to_network():
             self.graph.net.load.loc[load_index, 'scaling'] = np.round(value, 5)
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the load node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        # if self.input_port is None:
-        #     return len(self.connected_output_nodes()[self.output_ports()[0]])
-        # elif self.output_port is None:
-        #     return len(self.connected_input_nodes()[self.input_ports()[0]])
-        
-        # fliped = self.get_property('fliped')
-        # if fliped:
-        #     return len(self.connected_output_nodes()[self.output_ports()[0]])
-        # elif not fliped:
-        #     return len(self.connected_input_nodes()[self.input_ports()[0]])
-        
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class ALoadNode(BaseNode2):
+class ALoadNode(FlippableNodeMixin):
     __identifier__ = 'ALoadNode'
     NODE_NAME = 'ALoadNode'
     
@@ -1631,40 +1394,7 @@ class ALoadNode(BaseNode2):
         model = self.model
         self.set_model(model)
         
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the asymmetric load node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class ShuntNode(BaseNode2):
+class ShuntNode(FlippableNodeMixin):
     __identifier__ = 'ShuntNode'
     NODE_NAME = 'ShuntNode'
     
@@ -1693,37 +1423,35 @@ class ShuntNode(BaseNode2):
         self.add_image('shunt.svg')
                 
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('p_mw')
-        self.p_mw_widget.set_label('Pd (MW)')
-        self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(5)
-        # self.p_mw_widget.get_custom_widget().setMinimum(0.0001)
-        # self.p_mw_widget.get_custom_widget().setMaximum(5000.0)
-        self.p_mw_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'p_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='p_mw',
+            label='Pd (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_p_mw,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'p_mw' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.q_mvar_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.q_mvar_widget.set_name('q_mvar')
-        self.q_mvar_widget.set_label('Qd (Mvar)')
-        self.q_mvar_widget.get_custom_widget().valueChanged.connect(self.update_q_mvar)
-        self.q_mvar_widget.get_custom_widget().setDecimals(5)
-        # self.q_mvar_widget.get_custom_widget().setMinimum(0.0001)
-        # self.q_mvar_widget.get_custom_widget().setMaximum(5000.0)
-        self.q_mvar_widget.get_custom_widget().setSingleStep(1.0)
-        self.add_custom_widget(self.q_mvar_widget, tab=None)  # Adds the 'q_mvar' property.
+        self.q_mvar_widget = self.add_spin_widget(
+            name='q_mvar',
+            label='Qd (Mvar)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_q_mvar,
+            decimals=5,
+            single_step=1.0,
+            )  # Adds the 'q_mvar' property.
         
         # add custom widget to node with "node.view" as the parent.
-        self.step_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.step_widget.set_name('step')
-        self.step_widget.set_label('Step')
-        # self.step_widget.get_custom_widget().valueChanged.connect(self.update_step)
-        self.step_widget.get_custom_widget().setDecimals(0)
-        self.step_widget.get_custom_widget().setMinimum(1)
-        self.step_widget.get_custom_widget().setMaximum(10)
-        self.step_widget.get_custom_widget().setSingleStep(1)
-        self.add_custom_widget(self.step_widget, tab=None)  # Adds the 'step' property.
+        self.step_widget = self.add_spin_widget(
+            name='step',
+            label='Step',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            decimals=0,
+            minimum=1,
+            maximum=10,
+            single_step=1,
+            )  # Adds the 'step' property.
         
         self.step_widget.get_custom_widget().valueChanged.connect(self.update_step)
         
@@ -1764,40 +1492,7 @@ class ShuntNode(BaseNode2):
         if shunt_index is not None and self.connected_to_network():
             self.graph.net.shunt.loc[shunt_index, 'step'] = np.round(value, 5)
             
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-    
-    def connected_to_network(self):
-        """
-        Returns True if the shunt elemente node is connected to the
-        network (to a bus). Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class MotorNode(BaseNode2):
+class MotorNode(FlippableNodeMixin):
     __identifier__ = 'MotorNode'
     NODE_NAME = 'MotorNode'
     
@@ -1828,40 +1523,7 @@ class MotorNode(BaseNode2):
         self.create_property('motor_index', None)
         self.add_image('motor.svg')
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if motor node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-    
-
-class WardNode(BaseNode2):
+class WardNode(FlippableNodeMixin):
     __identifier__ = 'WardNode'
     NODE_NAME = 'WardNode'
     
@@ -1888,40 +1550,7 @@ class WardNode(BaseNode2):
         self.create_property('ward_index', None)
         self.add_image('ward.svg')
         
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if ward node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class XWardNode(BaseNode2):
+class XWardNode(FlippableNodeMixin):
     __identifier__ = 'XWardNode'
     NODE_NAME = 'XWardNode'
     
@@ -1950,40 +1579,7 @@ class XWardNode(BaseNode2):
         self.create_property('ward_index', None)
         self.add_image('xward.svg')
         
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if extended ward node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class StorageNode(BaseNode2):
+class StorageNode(FlippableNodeMixin):
     __identifier__ = 'StorageNode'
     NODE_NAME = 'StorageNode'
     
@@ -2015,39 +1611,6 @@ class StorageNode(BaseNode2):
         self.create_property('storage_index', None)
         self.add_image('storage.svg')
         
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if storage node is connected to the network (to a bus).
-        Returns False otherwise.
-        """
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
 class SwitchNode(BaseNode2):
     __identifier__ = 'SwitchNode'
     NODE_NAME = 'SwitchNode'
@@ -2098,14 +1661,13 @@ class SwitchNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the switch node is connected to the network.
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
-    
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
+
     def set_locked(self, value):
         """
         If True, locks the ports and related connections (pipes).
@@ -2163,7 +1725,7 @@ class SwitchNode(BaseNode2):
         return trafos
 
 
-class SVCNode(BaseNode2):
+class SVCNode(FlippableNodeMixin):
     __identifier__ = 'SVCNode'
     NODE_NAME = 'SVCNode'
     
@@ -2203,15 +1765,16 @@ class SVCNode(BaseNode2):
         self.set_model(model)
                 
         # add custom widget to node with "node.view" as the parent.
-        self.vm_pu_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.vm_pu_widget.set_name('set_vm_pu')
-        self.vm_pu_widget.set_label('Vm (p.u.)')
-        self.vm_pu_widget.get_custom_widget().valueChanged.connect(self.update_vm_pu)
-        self.vm_pu_widget.get_custom_widget().setDecimals(4)
-        self.vm_pu_widget.get_custom_widget().setMinimum(0.0)
-        self.vm_pu_widget.get_custom_widget().setMaximum(2.0)
-        self.vm_pu_widget.get_custom_widget().setSingleStep(0.01)
-        self.add_custom_widget(self.vm_pu_widget, tab=None)  # Adds the 'vm_pu' property.
+        self.vm_pu_widget = self.add_spin_widget(
+            name='set_vm_pu',
+            label='Vm (p.u.)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_vm_pu,
+            decimals=4,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.01,
+            )  # Adds the 'vm_pu' property.
             
     def update_vm_pu(self, value):
         """
@@ -2225,40 +1788,7 @@ class SVCNode(BaseNode2):
         if svc_index is not None and self.connected_to_network():
             self.graph.net.svc.loc[svc_index, 'set_vm_pu'] = value
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the SVC node is connected to the network (to a bus).
-        Returns False otherwise.
-        """        
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
-class SSCNode(BaseNode2):
+class SSCNode(FlippableNodeMixin):
     __identifier__ = 'SSCNode'
     NODE_NAME = 'SSCNode'
     
@@ -2298,15 +1828,16 @@ class SSCNode(BaseNode2):
         self.set_model(model)
                 
         # add custom widget to node with "node.view" as the parent.
-        self.vm_pu_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.vm_pu_widget.set_name('set_vm_pu')
-        self.vm_pu_widget.set_label('Vm (p.u.)')
-        self.vm_pu_widget.get_custom_widget().valueChanged.connect(self.update_vm_pu)
-        self.vm_pu_widget.get_custom_widget().setDecimals(4)
-        self.vm_pu_widget.get_custom_widget().setMinimum(0.0)
-        self.vm_pu_widget.get_custom_widget().setMaximum(2.0)
-        self.vm_pu_widget.get_custom_widget().setSingleStep(0.01)
-        self.add_custom_widget(self.vm_pu_widget, tab=None)  # Adds the 'vm_pu' property.
+        self.vm_pu_widget = self.add_spin_widget(
+            name='set_vm_pu',
+            label='Vm (p.u.)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            slot=self.update_vm_pu,
+            decimals=4,
+            minimum=0.0,
+            maximum=2.0,
+            single_step=0.01,
+            )  # Adds the 'vm_pu' property.
             
     def update_vm_pu(self, value):
         """
@@ -2320,39 +1851,6 @@ class SSCNode(BaseNode2):
         if ssc_index is not None and self.connected_to_network():
             self.graph.net.ssc.loc[ssc_index, 'set_vm_pu'] = value
     
-    def flip(self):
-        """
-        Flip the node (change the input ports by an output port, or Vice versa).
-        """
-        try:
-            output_port = self.output_ports()[0]
-            output_port.clear_connections(push_undo=False)
-            self.delete_output(0)
-            self.output_port = None
-            self.input_port = self.add_input(name='')
-            self.input_port.port_deletion_allowed = True
-            self.set_property('fliped', False, push_undo=False)
-        except IndexError:
-            input_port = self.input_ports()[0]
-            input_port.clear_connections(push_undo=False)
-            self.delete_input(0)
-            self.input_port = None
-            self.output_port = self.add_output(name='', multi_output=False)
-            self.output_port.port_deletion_allowed = True
-            self.set_property('fliped', True, push_undo=False)
-            
-    def connected_to_network(self):
-        """
-        Returns True if the SVC node is connected to the network (to a bus).
-        Returns False otherwise.
-        """        
-        try:
-            connections = len(self.connected_output_nodes()[self.output_ports()[0]])
-        except IndexError:
-            connections = len(self.connected_input_nodes()[self.input_ports()[0]])
-        return connections
-
-
 class TCSCNode(BaseNode2):
     __identifier__ = 'TCSCNode'
     NODE_NAME = 'TCSCNode'
@@ -2385,15 +1883,14 @@ class TCSCNode(BaseNode2):
         self.set_model(model)
             
         # add custom widget to node with "node.view" as the parent.
-        self.p_mw_widget = QSpinBoxWrapper(self.view, widget_type=QtWidgets.QDoubleSpinBox())
-        self.p_mw_widget.set_name('set_p_to_mw')
-        self.p_mw_widget.set_label('P (MW)')
-        # self.p_mw_widget.set_custom_widget(QtWidgets.QDoubleSpinBox())
-        # self.p_mw_widget.get_custom_widget().valueChanged.connect(self.set_p_to_mw)
-        self.p_mw_widget.get_custom_widget().setDecimals(4)
-        self.p_mw_widget.get_custom_widget().setMinimum(-5000.0)
-        self.p_mw_widget.get_custom_widget().setMaximum(5000.0)
-        self.add_custom_widget(self.p_mw_widget, tab=None)  # Adds the 'set_p_to_mw' property.
+        self.p_mw_widget = self.add_spin_widget(
+            name='set_p_to_mw',
+            label='P (MW)',
+            widget_type=QtWidgets.QDoubleSpinBox(),
+            decimals=4,
+            minimum=-5000.0,
+            maximum=5000.0,
+            )  # Adds the 'set_p_to_mw' property.
         self.p_mw_widget.get_custom_widget().valueChanged.connect(self.update_p_to_mw)
             
     def update_p_to_mw(self, value):
@@ -2410,13 +1907,11 @@ class TCSCNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the TCSC node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
 
 
 class VSCNode(BaseNode2):
@@ -2451,10 +1946,10 @@ class VSCNode(BaseNode2):
             
     def connected_to_network(self):
         """
-        Returns True if the VSC node is connected to the network (to buses).
-        Returns False otherwise.
+        Returns the product of the connection counts of the input
+        and output ports: 0 unless both are connected.
         """
-        inputs_connected = len(self.connected_input_nodes()[self.input_port])
-        outputs_connected = len(self.connected_output_nodes()[self.output_port])
-        
-        return inputs_connected * outputs_connected
+        return self._connected_ports_product(
+            self.input_port, (self.output_port,))
+
+
