@@ -4786,10 +4786,12 @@ class ElectricalGraph(NodeGraph):
         Remove a DC bus from the pandapower network when its corresponding
         node in the graph is removed.
         """
-        for sw in node.node_switch_connected():
+        # A switch can appear on more than one port of this node; dedupe so
+        # each switch node is removed exactly once.
+        for sw in dict.fromkeys(node.node_switch_connected()):
             self.remove_switch(sw, directly_removed=False)
             self.delete_nodes([sw], push_undo=False)
-        
+
         bus_index = node.get_property('bus_index')
         if bus_index in self.net.bus_dc.index:
             drop_elements(self.net, "bus_dc", [bus_index])
