@@ -806,6 +806,51 @@ def open_components_documentation():
     """
     QtGui.QDesktopServices.openUrl('https://pandapower.readthedocs.io/en/stable/elements.html')
 
+def add_opening_animation(dialog, pos_final, size_ratio=0.4, pos_init=None,
+                          duration=400):
+    """
+    Adds an opening animation to a dialog: the dialog grows from a
+    scaled-down copy of its final size and moves from pos_init (or from
+    behind its final position) to pos_final, while fading in from fully
+    transparent.
+
+    All three properties (size, pos, window opacity) run in parallel with a
+    Windows-restore-style ease-out curve: fast start, decelerating landing.
+
+    Returns the modified dialog.
+    """
+    size_final = dialog.size()
+    size_init = size_final * size_ratio
+    dialog.anim = QtCore.QPropertyAnimation(dialog, b"size")
+    dialog.anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    dialog.anim.setStartValue(size_init)
+    dialog.anim.setEndValue(size_final)
+    dialog.anim.setDuration(duration)
+
+    if pos_init is None:
+        pos_init = pos_final + QtCore.QPoint((size_final.width() - size_init.width())/2,
+                                             (size_final.height() - size_init.height())/2)
+    dialog.anim2 = QtCore.QPropertyAnimation(dialog, b"pos")
+    dialog.anim2.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    dialog.anim2.setStartValue(pos_init)
+    dialog.anim2.setEndValue(pos_final)
+    dialog.anim2.setDuration(duration)
+
+    dialog.anim3 = QtCore.QPropertyAnimation(dialog, b"windowOpacity")
+    dialog.anim3.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    dialog.anim3.setStartValue(0.0)
+    dialog.anim3.setEndValue(1.0)
+    dialog.anim3.setDuration(duration)
+
+    dialog.anim_group = QtCore.QParallelAnimationGroup()
+    dialog.anim_group.addAnimation(dialog.anim)
+    dialog.anim_group.addAnimation(dialog.anim2)
+    dialog.anim_group.addAnimation(dialog.anim3)
+    dialog.anim_group.start()
+
+    return dialog
+
+
 def add_diag_animation(dialog, parent=None, clicked_pos=None):
     """
     Adds an opening animation to a dialog.
@@ -825,33 +870,11 @@ def add_diag_animation(dialog, parent=None, clicked_pos=None):
     effect.setOffset(0)
     dialog.setGraphicsEffect(effect)
 
-    # Opening animation...
-    t_animation = 400 # ms
-
-    size_final = dialog.size()
-    size_init = size_final * 0.4
-    dialog.anim = QtCore.QPropertyAnimation(dialog, b"size")
-    dialog.anim.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim.setStartValue(size_init)
-    dialog.anim.setEndValue(size_final)
-    dialog.anim.setDuration(t_animation)
-
-    # main_win_rect = parent.geometry()
-    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()  # main_win_rect.center() - dialog.rect().center()
+    # Opening animation: grow, move to the center of the parent, fade in.
+    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()
     if clicked_pos is None:
-        pos_init = pos_final + QtCore.QPoint((size_final.width() - size_init.width())/2,
-                                            (size_final.height() - size_init.height())/2)
-    else:
-        pos_init = clicked_pos - QtCore.QPoint(0, size_init.height()/2)
-    dialog.anim2 = QtCore.QPropertyAnimation(dialog, b"pos")
-    dialog.anim2.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim2.setStartValue(pos_init)
-    dialog.anim2.setEndValue(pos_final)
-    dialog.anim2.setDuration(t_animation)
-
-    dialog.anim_group = QtCore.QParallelAnimationGroup()
-    dialog.anim_group.addAnimation(dialog.anim)
-    dialog.anim_group.addAnimation(dialog.anim2)
-    dialog.anim_group.start()
-
-    return dialog
+        return add_opening_animation(dialog, pos_final, size_ratio=0.4)
+    size_init = dialog.size() * 0.4
+    pos_init = clicked_pos - QtCore.QPoint(0, size_init.height()/2)
+    return add_opening_animation(dialog, pos_final, size_ratio=0.4,
+                                 pos_init=pos_init)

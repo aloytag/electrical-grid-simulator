@@ -14,7 +14,7 @@ import qtawesome as qta
 import qdarktheme2
 
 from lib.table_widget import TableWidget, TableWidgetWithCopy
-from lib.auxiliary import icon_for_type, natsort2, open_power_flow_documentation, add_diag_animation
+from lib.auxiliary import icon_for_type, natsort2, open_power_flow_documentation, add_diag_animation, add_opening_animation
 from version import VERSION, DATE, AUTHOR, CONTACT
 
 directory = os.path.dirname(__file__)
@@ -989,33 +989,9 @@ def connecting_buses_dialog(parent):
     dialog.setStyleSheet('font-size: 16px')
     dialog.label.setStyleSheet('font-size: 16px')
 
-    # Opening animation...
-    t_animation = 400 # ms
-
-    size_final = dialog.size()
-    size_init = size_final * 0.5
-    dialog.anim = QtCore.QPropertyAnimation(dialog, b"size")
-    dialog.anim.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim.setStartValue(size_init)
-    dialog.anim.setEndValue(size_final)
-    dialog.anim.setDuration(t_animation)
-    # dialog.anim.start()
-
-    # main_win_rect = parent.geometry()
-    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()  # main_win_rect.center() - dialog.rect().center()
-    pos_init = pos_final + QtCore.QPoint((size_final.width() - size_init.width())/2,
-                                         (size_final.height() - size_init.height())/2)
-    dialog.anim2 = QtCore.QPropertyAnimation(dialog, b"pos")
-    dialog.anim2.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim2.setStartValue(pos_init)
-    dialog.anim2.setEndValue(pos_final)
-    dialog.anim2.setDuration(t_animation)
-    # dialog.anim2.start()
-
-    dialog.anim_group = QtCore.QParallelAnimationGroup()
-    dialog.anim_group.addAnimation(dialog.anim)
-    dialog.anim_group.addAnimation(dialog.anim2)
-    dialog.anim_group.start()
+    # Opening animation: grow, move to the center and fade in.
+    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()
+    add_opening_animation(dialog, pos_final, size_ratio=0.5)
 
     return dialog
 
@@ -1060,36 +1036,14 @@ def search_node_dialog(all_nodes, parent, search_node_button=None):
     effect.setOffset(0)
     dialog.frame.setGraphicsEffect(effect)
 
-    # Opening animation...
-    t_animation = 400 # ms
-
-    size_final = dialog.size()
-    size_init = size_final * 0.5
-    dialog.anim = QtCore.QPropertyAnimation(dialog, b"size")
-    dialog.anim.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim.setStartValue(size_init)
-    dialog.anim.setEndValue(size_final)
-    dialog.anim.setDuration(t_animation)
-    # dialog.anim.start()
-
-    # main_win_rect = parent.geometry()
-    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()  # main_win_rect.center() - dialog.rect().center()
+    # Opening animation: grow, move to the center (or the opening button)
+    # and fade in.
+    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()
     if search_node_button is None:
-        pos_init = pos_final + QtCore.QPoint((size_final.width() - size_init.width())/2,
-                                            (size_final.height() - size_init.height())/2)
+        pos_init = None
     else:
         pos_init = search_node_button.pos()
-    dialog.anim2 = QtCore.QPropertyAnimation(dialog, b"pos")
-    dialog.anim2.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim2.setStartValue(pos_init)
-    dialog.anim2.setEndValue(pos_final)
-    dialog.anim2.setDuration(t_animation)
-    # dialog.anim2.start()
-
-    dialog.anim_group = QtCore.QParallelAnimationGroup()
-    dialog.anim_group.addAnimation(dialog.anim)
-    dialog.anim_group.addAnimation(dialog.anim2)
-    dialog.anim_group.start()
+    add_opening_animation(dialog, pos_final, size_ratio=0.5, pos_init=pos_init)
 
 
     class SaveNodeName:
@@ -1229,36 +1183,14 @@ def export_dialog(parent, export_button=None):
     dialog.setStyleSheet('font-size: 16px')
     dialog.label.setStyleSheet('font-size: 16px')
 
-    # Opening animation...
-    t_animation = 400 # ms
-
-    size_final = dialog.size()
-    size_init = size_final * 0.4
-    dialog.anim = QtCore.QPropertyAnimation(dialog, b"size")
-    dialog.anim.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim.setStartValue(size_init)
-    dialog.anim.setEndValue(size_final)
-    dialog.anim.setDuration(t_animation)
-    # dialog.anim.start()
-
-    # main_win_rect = parent.geometry()
-    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()  # main_win_rect.center() - dialog.rect().center()
+    # Opening animation: grow, move to the center (or the opening button)
+    # and fade in.
+    pos_final = parent.centralwidget.geometry().center() - dialog.rect().center()
     if export_button is None:
-        pos_init = pos_final + QtCore.QPoint((size_final.width() - size_init.width())/2,
-                                            (size_final.height() - size_init.height())/2)
+        pos_init = None
     else:
         pos_init = export_button.pos()
-    dialog.anim2 = QtCore.QPropertyAnimation(dialog, b"pos")
-    dialog.anim2.setEasingCurve(QtCore.QEasingCurve.InOutCubic)
-    dialog.anim2.setStartValue(pos_init)
-    dialog.anim2.setEndValue(pos_final)
-    dialog.anim2.setDuration(t_animation)
-    # dialog.anim2.start()
-
-    dialog.anim_group = QtCore.QParallelAnimationGroup()
-    dialog.anim_group.addAnimation(dialog.anim)
-    dialog.anim_group.addAnimation(dialog.anim2)
-    dialog.anim_group.start()
+    add_opening_animation(dialog, pos_final, size_ratio=0.4, pos_init=pos_init)
 
     return dialog
 
