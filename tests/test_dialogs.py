@@ -1,0 +1,50 @@
+"""Smoke test for the ui.dialogs factory functions.
+
+The dialog factories load their widgets from .ui files through the shared
+_load_dialog_file() helper; this exercises several of them offscreen,
+including dialogs with internal wiring (bus_dialog) and the animated
+choose-dialogs.
+
+Run with the development venv:
+
+    /home/usuario/.venv-main/bin/python tests/test_dialogs.py
+"""
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, '..', 'src', 'electricalsim')
+sys.path.insert(0, SRC)
+
+from PySide6 import QtWidgets  # noqa: E402
+
+app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+def test_dialog_factories():
+    import ui.dialogs as dialogs
+
+    # Modal parameter dialog with internal wiring:
+    bus = dialogs.bus_dialog()
+    assert bus.min_vm_pu is not None
+    assert bus.max_vm_pu is not None
+    bus.min_vm_pu.setValue(0.95)  # wiring: max_vm_pu must respect the new minimum
+    assert bus.max_vm_pu.minimum() == 0.95
+
+    line = dialogs.line_dialog()
+    assert line is not None
+
+    # Animated choose-dialogs (they need a parent window exposing
+    # 'centralwidget' for the slide-in animation, like the real main window):
+    parent = QtWidgets.QMainWindow()
+    parent.centralwidget = QtWidgets.QWidget(parent)
+    choose_line = dialogs.choose_line_dialog(parent)
+    assert choose_line is not None
+    choose_trafo = dialogs.choose_transformer_dialog(parent)
+    assert choose_trafo is not None
+
+
+if __name__ == '__main__':
+    test_dialog_factories()
+    print('OK')

@@ -55,16 +55,21 @@ def return_qtwindow(path_ui_file):
     return window
 
 
+def _load_dialog_file(ui_filename):
+    """
+    Load a Qt widget from a .ui file located in the ui directory.
+    """
+    ui_file_ = QtCore.QFile(os.path.join(directory, ui_filename))
+    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
+    loader = QUiLoader()
+    return loader.load(ui_file_)
+
+
 def about_dialog(parent=None):
     """
     Returns the about dialog.
     """
-    ui_file = os.path.join(directory, 'about_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'about_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -106,12 +111,7 @@ def bus_dialog(parent=None):
     """
     Returns the bus dialog.
     """
-    ui_file = os.path.join(directory, 'bus_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'bus_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -133,11 +133,7 @@ def line_dialog(parent=None):
     """
     Returns the line dialog.
     """
-    ui_file = os.path.join(directory, 'line_dialog.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'line_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -155,12 +151,7 @@ def stdline_dialog(dataframe_stds, selected_std, parent=None):
                     with pp.available_std_types(self.net, 'line').
     selected_std: Name of the selected standard.
     """
-    ui_file = os.path.join(directory, 'stdline_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'stdline_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -211,11 +202,7 @@ def dcline_dialog(parent=None):
     """
     Returns the DC line dialog.
     """
-    ui_file = os.path.join(directory, 'dcline_dialog.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'dcline_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -228,12 +215,7 @@ def impedance_dialog(parent=None):
     """
     Returns the impedance dialog.
     """
-    ui_file = os.path.join(directory, 'impedance_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'impedance_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -277,11 +259,7 @@ def choose_transformer_dialog(parent=None, clicked_pos=None):
     """
     Returns the dialog for selecting the transformer type to add.
     """
-    ui_file = os.path.join(directory, 'choose_transformer_type.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_transformer_type.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
     return add_diag_animation(dialog, parent, clicked_pos)
 
@@ -290,11 +268,7 @@ def choose_line_dialog(parent=None, clicked_pos=None):
     """
     Returns the dialog for selecting the line type to add (AC or DC line).
     """
-    ui_file = os.path.join(directory, 'choose_line_type.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_line_type.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
     
     return add_diag_animation(dialog, parent, clicked_pos)
@@ -305,11 +279,7 @@ def choose_generator_dialog(parent=None, clicked_pos=None):
     Returns the dialog for selecting the generator type to add
     (voltage-controlled gen., static gen. or asymmetric static gen.).
     """
-    ui_file = os.path.join(directory, 'choose_generator_type.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_generator_type.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
     return add_diag_animation(dialog, parent, clicked_pos)
 
@@ -319,11 +289,7 @@ def choose_bus_switch_dialog():
     Returns the dialog for selecting a bus in order to add
     a switch.
     """
-    ui_file = os.path.join(directory, 'choose_bus_switch.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_bus_switch.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
     return dialog
 
@@ -332,12 +298,7 @@ def transformer_dialog(parent=None):
     """
     Returns the dialog for a two-winding transformer.
     """
-    ui_file = os.path.join(directory, 'transformer_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'transformer_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -375,12 +336,7 @@ def stdtransformer_dialog(dataframe_stds, selected_std, parent=None):
                     with pp.available_std_types(self.net, 'trafo3w').
     selected_std: Name of the selected standard.
     """
-    ui_file = os.path.join(directory, 'stdtransformer_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'stdtransformer_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -432,12 +388,7 @@ def transformer3w_dialog(parent=None):
     """
     Returns the dialog for a three-winding transformer.
     """
-    ui_file = os.path.join(directory, 'transformer3w_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'transformer3w_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -475,12 +426,7 @@ def stdtransformer3w_dialog(dataframe_stds, selected_std, parent=None):
                     with pp.available_std_types(self.net, 'trafo3w').
     selected_std: Name of the selected standard.
     """
-    ui_file = os.path.join(directory, 'stdtransformer3w_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'stdtransformer3w_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -532,12 +478,7 @@ def gen_dialog(parent=None):
     """
     Returns the generator dialog.
     """
-    ui_file = os.path.join(directory, 'gen_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'gen_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -571,12 +512,7 @@ def sgen_dialog(parent=None):
     """
     Returns the static generator dialog.
     """
-    ui_file = os.path.join(directory, 'sgen_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'sgen_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -610,12 +546,7 @@ def asgen_dialog(parent=None):
     """
     Returns the asymmetric static generator dialog.
     """
-    ui_file = os.path.join(directory, 'asgen_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'asgen_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -628,12 +559,7 @@ def ext_grid_dialog(parent=None):
     """
     Returns the external grid dialog.
     """
-    ui_file = os.path.join(directory, 'ext_grid_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'ext_grid_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -672,11 +598,7 @@ def choose_load_dialog(parent=None, clicked_pos=None):
     Returns a dialog to choose: symmetric load, asymmetric load, shunt element, motor,
     ward or extended ward.
     """
-    ui_file = os.path.join(directory, 'choose_load_type.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_load_type.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
 
     return add_diag_animation(dialog, parent, clicked_pos)
@@ -686,12 +608,7 @@ def load_dialog(parent=None):
     """
     Returns the symmetric load dialog.
     """
-    ui_file = os.path.join(directory, 'load_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'load_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -725,12 +642,7 @@ def aload_dialog(parent=None):
     """
     Returns the asymmetric load dialog.
     """
-    ui_file = os.path.join(directory, 'aload_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'aload_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -743,12 +655,7 @@ def shunt_dialog(parent=None):
     """
     Returns the shunt element dialog.
     """
-    ui_file = os.path.join(directory, 'shunt_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'shunt_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -766,12 +673,7 @@ def motor_dialog(parent=None):
     """
     Returns the motor dialog.
     """
-    ui_file = os.path.join(directory, 'motor_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'motor_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -784,12 +686,7 @@ def ward_dialog(parent=None):
     """
     Returns the ward dialog.
     """
-    ui_file = os.path.join(directory, 'ward_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'ward_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -802,12 +699,7 @@ def xward_dialog(parent=None):
     """
     Returns the extended ward dialog.
     """
-    ui_file = os.path.join(directory, 'xward_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'xward_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -820,12 +712,7 @@ def storage_dialog(parent=None):
     """
     Returns the storage dialog.
     """
-    ui_file = os.path.join(directory, 'storage_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'storage_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -868,11 +755,7 @@ def choose_facts_dialog(parent=None, clicked_pos=None):
     Returns a dialog to choose: static var compensator (SVC), thyristor-controlled
     series capacitor (TCSC), static synchronous compensator (SSC, also known as STATCOM).
     """
-    ui_file = os.path.join(directory, 'choose_facts_type.ui')
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'choose_facts_type.ui'))
     # return QtCompat.loadUi(uifile=ui_file)
 
     return add_diag_animation(dialog, parent, clicked_pos)
@@ -882,12 +765,7 @@ def switch_dialog(parent=None):
     """
     Returns the switch dialog.
     """
-    ui_file = os.path.join(directory, 'switch_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'switch_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -900,12 +778,7 @@ def svc_dialog(parent=None):
     """
     Returns the SVC dialog.
     """
-    ui_file = os.path.join(directory, 'svc_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'svc_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -929,12 +802,7 @@ def ssc_dialog(parent=None):
     """
     Returns the SSC dialog.
     """
-    ui_file = os.path.join(directory, 'ssc_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'ssc_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -947,12 +815,7 @@ def tcsc_dialog(parent=None):
     """
     Returns the TCSC dialog.
     """
-    ui_file = os.path.join(directory, 'tcsc_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'tcsc_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -976,12 +839,7 @@ def vsc_dialog(parent=None):
     """
     Returns the VSC dialog.
     """
-    ui_file = os.path.join(directory, 'vsc_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'vsc_dialog.ui'))
 
     dialog.setParent(parent)
     dialog.setWindowFlag(QtCore.Qt.Dialog, True)
@@ -1017,12 +875,7 @@ def network_settings_dialog(parent=None, clicked_pos=None):
     """
     Returns the network settings dialog.
     """
-    ui_file = os.path.join(directory, 'network_settings_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'network_settings_dialog.ui'))
     
     return add_diag_animation(dialog, parent, clicked_pos)
 
@@ -1033,12 +886,7 @@ def connecting_buses_dialog(parent):
 
     parent: Reference to the main window.
     """
-    ui_file = os.path.join(directory, 'connecting_buses_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'connecting_buses_dialog.ui'))
     dialog.setParent(parent)
     dialog.setModal(True)
     dialog.setWindowFlags(QtCore.Qt.FramelessWindowHint)
@@ -1186,12 +1034,7 @@ def search_node_dialog(all_nodes, parent, search_node_button=None):
         all_names.append(name)
         all_types.append(types[order])
 
-    ui_file = os.path.join(directory, 'search_node_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'search_node_dialog.ui'))
     dialog.setParent(parent)
     # dialog.setModal(True)
     dialog.setWindowFlags(QtCore.Qt.FramelessWindowHint)
@@ -1335,12 +1178,7 @@ def export_dialog(parent, export_button=None):
     parent: Reference to the main window.
     export_button: Reference to the Export Dialog.
     """
-    ui_file = os.path.join(directory, 'export_dialog.ui')
-    # dialog = QtCompat.loadUi(uifile=ui_file)
-    ui_file_ = QtCore.QFile(ui_file)
-    ui_file_.open(QtCore.QIODeviceBase.OpenModeFlag.ReadOnly)
-    loader = QUiLoader()
-    dialog = loader.load(ui_file_)
+    dialog = _load_dialog_file(os.path.join(directory, 'export_dialog.ui'))
     dialog.setParent(parent)
     dialog.setModal(True)
     dialog.setWindowFlags(QtCore.Qt.FramelessWindowHint)

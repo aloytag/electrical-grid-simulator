@@ -26,6 +26,57 @@ else:
 from egs_bootstrap import APP_ID  # noqa: F401  (kept for backwards compatibility)
 
 
+# (pandapower net attribute, main-window layout name) pairs of the
+# data-model tables, in display order:
+DATA_MODEL_TABLES = (
+    ('bus', 'bus'),
+    ('bus_dc', 'bus_dc'),
+    ('line', 'line'),
+    ('dcline', 'dcline'),
+    ('impedance', 'impedance'),
+    ('trafo', 'trafo'),
+    ('trafo3w', 'trafo3w'),
+    ('gen', 'gen'),
+    ('sgen', 'sgen'),
+    ('asymmetric_sgen', 'asgen'),
+    ('ext_grid', 'ext_grid'),
+    ('load', 'load'),
+    ('asymmetric_load', 'aload'),
+    ('shunt', 'shunt'),
+    ('motor', 'motor'),
+    ('ward', 'ward'),
+    ('xward', 'xward'),
+    ('storage', 'storage'),
+    ('switch', 'switch'),
+    ('svc', 'svc'),
+    ('tcsc', 'tcsc'),
+    ('ssc', 'ssc'),
+    ('vsc', 'vsc'),
+)
+
+
+def build_data_model_tables(main_window, graph):
+    """
+    Add every data-model table (direct view of the net DataFrames)
+    for the first time.
+    """
+    for net_attr, layout_name in DATA_MODEL_TABLES:
+        layout = getattr(main_window, f'layout_{layout_name}')
+        layout.addWidget(TableWidgetWithMenu(getattr(graph.net, net_attr), graph))
+
+
+def refresh_data_model_tables(main_window, graph):
+    """
+    Rebuild every data-model table from a deep copy of the net DataFrames.
+    """
+    for net_attr, layout_name in DATA_MODEL_TABLES:
+        layout = getattr(main_window, f'layout_{layout_name}')
+        old_table = layout.itemAt(0).widget()
+        old_table.setParent(None)
+        layout.addWidget(
+            TableWidgetWithMenu(getattr(graph.net, net_attr).copy(deep=True), graph))
+
+
 def main(app=None, splash=None, config=None, config_file_path=None):
     """
     Execute the Electrical Grid Simulator (GUI).
@@ -164,98 +215,8 @@ def main(app=None, splash=None, config=None, config_file_path=None):
     
     graph.main_window.layout_graph.addWidget(graph.widget)
       
-    # Adding Bus DataFrame from pandapower network for the first time:
-    df_bus_widget = TableWidgetWithMenu(graph.net.bus, graph)
-    graph.main_window.layout_bus.addWidget(df_bus_widget)
+    build_data_model_tables(graph.main_window, graph)
 
-    # Adding Bus DC DataFrame from pandapower network for the first time:
-    df_bus_dc_widget = TableWidgetWithMenu(graph.net.bus_dc, graph)
-    graph.main_window.layout_bus_dc.addWidget(df_bus_dc_widget)
-    
-    # Adding Line DataFrame from pandapower network for the first time:
-    df_line_widget = TableWidgetWithMenu(graph.net.line, graph)
-    graph.main_window.layout_line.addWidget(df_line_widget)
-    
-    # Adding DC Line DataFrame from pandapower network for the first time:
-    df_dcline_widget = TableWidgetWithMenu(graph.net.dcline, graph)
-    graph.main_window.layout_dcline.addWidget(df_dcline_widget)
-    
-    # Adding Impedance DataFrame from pandapower network for the first time:
-    df_impedance_widget = TableWidgetWithMenu(graph.net.impedance, graph)
-    graph.main_window.layout_impedance.addWidget(df_impedance_widget)
-    
-    # Adding Two Winding Transformer DataFrame from pandapower network for the first time:
-    df_trafo_widget = TableWidgetWithMenu(graph.net.trafo, graph)
-    graph.main_window.layout_trafo.addWidget(df_trafo_widget)
-    
-    # Adding Three Winding Transformer DataFrame from pandapower network for the first time:
-    df_trafo3w_widget = TableWidgetWithMenu(graph.net.trafo3w, graph)
-    graph.main_window.layout_trafo3w.addWidget(df_trafo3w_widget)
-    
-    # Adding Generator DataFrame from pandapower network for the first time:
-    df_gen_widget = TableWidgetWithMenu(graph.net.gen, graph)
-    graph.main_window.layout_gen.addWidget(df_gen_widget)
-    
-    # Adding Static Generator DataFrame from pandapower network for the first time:
-    df_sgen_widget = TableWidgetWithMenu(graph.net.sgen, graph)
-    graph.main_window.layout_sgen.addWidget(df_sgen_widget)
-    
-    # Adding Asymmetric Static Generator DataFrame from pandapower network for the first time:
-    df_asgen_widget = TableWidgetWithMenu(graph.net.asymmetric_sgen, graph)
-    graph.main_window.layout_asgen.addWidget(df_asgen_widget)
-    
-    # Adding External Grid DataFrame from pandapower network for the first time:
-    df_ext_grid_widget = TableWidgetWithMenu(graph.net.ext_grid, graph)
-    graph.main_window.layout_ext_grid.addWidget(df_ext_grid_widget)
-    
-    # Adding Symmetric Load DataFrame from pandapower network for the first time:
-    df_load_widget = TableWidgetWithMenu(graph.net.load, graph)
-    graph.main_window.layout_load.addWidget(df_load_widget)
-    
-    # Adding Asymmetric Load DataFrame from pandapower network for the first time:
-    df_aload_widget = TableWidgetWithMenu(graph.net.asymmetric_load, graph)
-    graph.main_window.layout_aload.addWidget(df_aload_widget)
-    
-    # Adding Shunt DataFrame from pandapower network for the first time:
-    df_shunt_widget = TableWidgetWithMenu(graph.net.shunt, graph)
-    graph.main_window.layout_shunt.addWidget(df_shunt_widget)
-    
-    # Adding Motor DataFrame from pandapower network for the first time:
-    df_motor_widget = TableWidgetWithMenu(graph.net.motor, graph)
-    graph.main_window.layout_motor.addWidget(df_motor_widget)
-    
-    # Adding Ward DataFrame from pandapower network for the first time:
-    df_ward_widget = TableWidgetWithMenu(graph.net.ward, graph)
-    graph.main_window.layout_ward.addWidget(df_ward_widget)
-    
-    # Adding Extended Ward DataFrame from pandapower network for the first time:
-    df_xward_widget = TableWidgetWithMenu(graph.net.xward, graph)
-    graph.main_window.layout_xward.addWidget(df_xward_widget)
-    
-    # Adding Storage DataFrame from pandapower network for the first time:
-    df_storage_widget = TableWidgetWithMenu(graph.net.storage, graph)
-    graph.main_window.layout_storage.addWidget(df_storage_widget)
-    
-    # Adding Switch DataFrame from pandapower network for the first time:
-    df_switch_widget = TableWidgetWithMenu(graph.net.switch, graph)
-    graph.main_window.layout_switch.addWidget(df_switch_widget)
-
-    # Adding SVC DataFrame from pandapower network for the first time:
-    df_svc_widget = TableWidgetWithMenu(graph.net.svc, graph)
-    graph.main_window.layout_svc.addWidget(df_svc_widget)
-
-    # Adding TCSC DataFrame from pandapower network for the first time:
-    df_tcsc_widget = TableWidgetWithMenu(graph.net.tcsc, graph)
-    graph.main_window.layout_tcsc.addWidget(df_tcsc_widget)
-
-    # Adding SSC DataFrame from pandapower network for the first time:
-    df_ssc_widget = TableWidgetWithMenu(graph.net.ssc, graph)
-    graph.main_window.layout_ssc.addWidget(df_ssc_widget)
-
-    # Adding VSC DataFrame from pandapower network for the first time:
-    df_vsc_widget = TableWidgetWithMenu(graph.net.vsc, graph)
-    graph.main_window.layout_vsc.addWidget(df_vsc_widget)
-    
     graph.main_window.toolBar.setToolButtonStyle(QtCore.Qt.ToolButtonTextUnderIcon)
     
     # Icons for diferent sections on the main window:
@@ -474,143 +435,7 @@ def main(app=None, splash=None, config=None, config_file_path=None):
             main_window.toolBar.setEnabled(False)
             component_menu.setEnabled(False)
             
-            # Adding Bus DataFrame from pandapower network:
-            old_bus_table = main_window.layout_bus.itemAt(0).widget()
-            old_bus_table.setParent(None)
-            df_bus_widget = TableWidgetWithMenu(graph.net.bus.copy(deep=True), graph)
-            main_window.layout_bus.addWidget(df_bus_widget)
-
-            # Adding Bus DC DataFrame from pandapower network:
-            old_bus_dc_table = main_window.layout_bus_dc.itemAt(0).widget()
-            old_bus_dc_table.setParent(None)
-            df_bus_dc_widget = TableWidgetWithMenu(graph.net.bus_dc.copy(deep=True), graph)
-            main_window.layout_bus_dc.addWidget(df_bus_dc_widget)
-            
-            # Adding Line DataFrame from pandapower network:
-            old_line_table = main_window.layout_line.itemAt(0).widget()
-            old_line_table.setParent(None)
-            df_line_widget = TableWidgetWithMenu(graph.net.line.copy(deep=True), graph)
-            main_window.layout_line.addWidget(df_line_widget)
-            
-            # Adding DC Line DataFrame from pandapower network:
-            old_dcline_table = main_window.layout_dcline.itemAt(0).widget()
-            old_dcline_table.setParent(None)
-            df_dcline_widget = TableWidgetWithMenu(graph.net.dcline.copy(deep=True), graph)
-            main_window.layout_dcline.addWidget(df_dcline_widget)
-            
-            # Adding Impedance DataFrame from pandapower network:
-            old_impedance_table = main_window.layout_impedance.itemAt(0).widget()
-            old_impedance_table.setParent(None)
-            df_impedance_widget = TableWidgetWithMenu(graph.net.impedance.copy(deep=True), graph)
-            main_window.layout_impedance.addWidget(df_impedance_widget)
-            
-            # Adding Two Winding Transformer DataFrame from pandapower network:
-            old_trafo_table = main_window.layout_trafo.itemAt(0).widget()
-            old_trafo_table.setParent(None)
-            df_trafo_widget = TableWidgetWithMenu(graph.net.trafo.copy(deep=True), graph)
-            main_window.layout_trafo.addWidget(df_trafo_widget)
-            
-            # Adding Three Winding Transformer DataFrame from pandapower network:
-            old_trafo3w_table = main_window.layout_trafo3w.itemAt(0).widget()
-            old_trafo3w_table.setParent(None)
-            df_trafo3w_widget = TableWidgetWithMenu(graph.net.trafo3w.copy(deep=True), graph)
-            main_window.layout_trafo3w.addWidget(df_trafo3w_widget)
-            
-            # Adding Generator DataFrame from pandapower network:
-            old_gen_table = main_window.layout_gen.itemAt(0).widget()
-            old_gen_table.setParent(None)
-            df_gen_widget = TableWidgetWithMenu(graph.net.gen.copy(deep=True), graph)
-            main_window.layout_gen.addWidget(df_gen_widget)
-            
-            # Adding Static Generator DataFrame from pandapower network:
-            old_sgen_table = main_window.layout_sgen.itemAt(0).widget()
-            old_sgen_table.setParent(None)
-            df_sgen_widget = TableWidgetWithMenu(graph.net.sgen.copy(deep=True), graph)
-            main_window.layout_sgen.addWidget(df_sgen_widget)
-            
-            # Adding Asymmetric Static Generator DataFrame from pandapower network:
-            old_asgen_table = main_window.layout_asgen.itemAt(0).widget()
-            old_asgen_table.setParent(None)
-            df_asgen_widget = TableWidgetWithMenu(graph.net.asymmetric_sgen.copy(deep=True), graph)
-            main_window.layout_asgen.addWidget(df_asgen_widget)
-            
-            # Adding External Grid DataFrame from pandapower network:
-            old_ext_grid_table = main_window.layout_ext_grid.itemAt(0).widget()
-            old_ext_grid_table.setParent(None)
-            df_ext_grid_widget = TableWidgetWithMenu(graph.net.ext_grid.copy(deep=True), graph)
-            main_window.layout_ext_grid.addWidget(df_ext_grid_widget)
-            
-            # Adding Symmetric Load DataFrame from pandapower network:
-            old_load_table = main_window.layout_load.itemAt(0).widget()
-            old_load_table.setParent(None)
-            df_load_widget = TableWidgetWithMenu(graph.net.load.copy(deep=True), graph)
-            main_window.layout_load.addWidget(df_load_widget)
-            
-            # Adding Asymmetric Load DataFrame from pandapower network:
-            old_aload_table = main_window.layout_aload.itemAt(0).widget()
-            old_aload_table.setParent(None)
-            df_aload_widget = TableWidgetWithMenu(graph.net.asymmetric_load.copy(deep=True), graph)
-            main_window.layout_aload.addWidget(df_aload_widget)
-            
-            # Adding Shunt DataFrame from pandapower network:
-            old_shunt_table = main_window.layout_shunt.itemAt(0).widget()
-            old_shunt_table.setParent(None)
-            df_shunt_widget = TableWidgetWithMenu(graph.net.shunt.copy(deep=True), graph)
-            main_window.layout_shunt.addWidget(df_shunt_widget)
-            
-            # Adding Motor DataFrame from pandapower network:
-            old_motor_table = main_window.layout_motor.itemAt(0).widget()
-            old_motor_table.setParent(None)
-            df_motor_widget = TableWidgetWithMenu(graph.net.motor.copy(deep=True), graph)
-            main_window.layout_motor.addWidget(df_motor_widget)
-            
-            # Adding Ward DataFrame from pandapower network:
-            old_ward_table = main_window.layout_ward.itemAt(0).widget()
-            old_ward_table.setParent(None)
-            df_ward_widget = TableWidgetWithMenu(graph.net.ward.copy(deep=True), graph)
-            main_window.layout_ward.addWidget(df_ward_widget)
-            
-            # Adding Extended Ward DataFrame from pandapower network:
-            old_xward_table = main_window.layout_xward.itemAt(0).widget()
-            old_xward_table.setParent(None)
-            df_xward_widget = TableWidgetWithMenu(graph.net.xward.copy(deep=True), graph)
-            main_window.layout_xward.addWidget(df_xward_widget)
-            
-            # Adding Storage DataFrame from pandapower network:
-            old_storage_table = main_window.layout_storage.itemAt(0).widget()
-            old_storage_table.setParent(None)
-            df_storage_widget = TableWidgetWithMenu(graph.net.storage.copy(deep=True), graph)
-            main_window.layout_storage.addWidget(df_storage_widget)
-            
-            # Adding Switch DataFrame from pandapower network:
-            old_switch_table = main_window.layout_switch.itemAt(0).widget()
-            old_switch_table.setParent(None)
-            df_switch_widget = TableWidgetWithMenu(graph.net.switch.copy(deep=True), graph)
-            main_window.layout_switch.addWidget(df_switch_widget)
-
-            # Adding SVC DataFrame from pandapower network:
-            old_svc_table = main_window.layout_svc.itemAt(0).widget()
-            old_svc_table.setParent(None)
-            df_svc_widget = TableWidgetWithMenu(graph.net.svc.copy(deep=True), graph)
-            main_window.layout_svc.addWidget(df_svc_widget)
-
-            # Adding TCSC DataFrame from pandapower network:
-            old_tcsc_table = main_window.layout_tcsc.itemAt(0).widget()
-            old_tcsc_table.setParent(None)
-            df_tcsc_widget = TableWidgetWithMenu(graph.net.tcsc.copy(deep=True), graph)
-            main_window.layout_tcsc.addWidget(df_tcsc_widget)
-
-            # Adding SSC DataFrame from pandapower network:
-            old_ssc_table = main_window.layout_ssc.itemAt(0).widget()
-            old_ssc_table.setParent(None)
-            df_ssc_widget = TableWidgetWithMenu(graph.net.ssc.copy(deep=True), graph)
-            main_window.layout_ssc.addWidget(df_ssc_widget)
-
-            # Adding VSC DataFrame from pandapower network:
-            old_vsc_table = main_window.layout_vsc.itemAt(0).widget()
-            old_vsc_table.setParent(None)
-            df_vsc_widget = TableWidgetWithMenu(graph.net.vsc.copy(deep=True), graph)
-            main_window.layout_vsc.addWidget(df_vsc_widget)
+            refresh_data_model_tables(main_window, graph)
             
     main_window.toolBox.currentChanged.connect(page_changed_on_toolbox)
     graph.page_changed_on_toolbox = page_changed_on_toolbox
