@@ -3,3 +3,6 @@ test/
 changelog.txt
 .idea/
 *.pyc
+src/.idea/
+**/__pycache__/
+odd/
