@@ -26,6 +26,10 @@ from NodeGraphQt6.widgets.tab_search import TabSearchMenuWidget
 ZOOM_MIN = -0.95
 ZOOM_MAX = 2.0
 
+# Animated zoom switches to discrete steps when a painted frame costs
+# more than this (measured as an EMA over the animation's paints).
+ZOOM_ANIM_PAINT_BUDGET_MS = 12.0
+
 
 class NodeViewer(QtWidgets.QGraphicsView):
     """
@@ -80,6 +84,23 @@ class NodeViewer(QtWidgets.QGraphicsView):
         self._last_size = self.size()
 
         self._layout_direction = LayoutDirectionEnum.HORIZONTAL.value
+
+        # Smooth (animated) mouse-wheel zoom state.
+        self._zoom_anim = None
+        self._zoom_pending = 1.0
+        self._zoom_applied = 1.0
+        self._zoom_pos = None
+        self._zoom_retargeting = False
+        # Zoom gesture anchors: cursor position in viewport coordinates
+        # and the scene point that must stay under it.
+        self._zoom_pos = None
+        self._zoom_scene_anchor = None
+        self._zoom_retargeting = False
+        # Adaptive mode: animated (live render per frame) vs discrete,
+        # driven by the measured paint cost (ms, moving average).
+        self._zoom_animated = True
+        self._paint_ema_ms = 0.0
+        self.viewport().installEventFilter(self)
 
         self._pipe_layout = PipeLayoutEnum.CURVED.value
         self._detached_port = None
@@ -267,7 +288,23 @@ class NodeViewer(QtWidgets.QGraphicsView):
         Redraw the scene.
         """
         self.setSceneRect(self._scene_range)
-        self.fitInView(self._scene_range, QtCore.Qt.KeepAspectRatio)
+        self._fit_scene_range()
+
+    def _fit_scene_range(self):
+        """Maps _scene_range onto the viewport with an exact float fit
+        (fitInView rounds scrollbar values, which made the zoom jitter
+        and drift)."""
+        rect = self.viewport().rect()
+        if rect.isEmpty() or self._scene_range.isEmpty():
+            return
+        k = min(rect.width() / self._scene_range.width(),
+                rect.height() / self._scene_range.height())
+        center = self._scene_range.center()
+        t = QtGui.QTransform()
+        t.translate(rect.width() / 2.0, rect.height() / 2.0)
+        t.scale(k, k)
+        t.translate(-center.x(), -center.y())
+        self.setTransform(t)
 
     def _combined_rect(self, nodes):
         """
@@ -667,7 +704,153 @@ class NodeViewer(QtWidgets.QGraphicsView):
             delta = event.angleDelta().y()
             if delta == 0:
                 delta = event.angleDelta().x()
-        self._set_viewer_zoom(delta, pos=event.position())
+        self._animate_zoom(delta, pos=event.position())
+
+    def _animate_zoom(self, delta, pos=None):
+        """
+        Starts or retargets the smooth zoom animation towards the
+        accumulated wheel delta, clamped to the zoom limits.
+
+        Args:
+            delta (float): wheel delta; 120 equals one wheel notch.
+            pos (QtCore.QPointF): anchor position (cursor).
+        """
+        if delta == 0:
+            return
+
+        # Adapt the zoom mode to the measured paint cost: animating a
+        # network whose frames are too slow reads as jerky; a discrete
+        # step (one render per notch) stays crisp. Hysteresis avoids
+        # mode flapping at the boundary.
+        if self._zoom_animated:
+            if self._paint_ema_ms > ZOOM_ANIM_PAINT_BUDGET_MS:
+                self._zoom_animated = False
+        else:
+            if self._paint_ema_ms < ZOOM_ANIM_PAINT_BUDGET_MS / 2.0:
+                self._zoom_animated = True
+
+        # Clamp the accumulated factor so the animation settles exactly
+        # at the ZOOM_MIN/ZOOM_MAX limit instead of bouncing past it.
+        total_scale = self.get_zoom() + 1.0
+        factor = 1.001 ** delta
+        if factor > 1.0:
+            factor = min(factor, (ZOOM_MAX + 1.0) / total_scale)
+        else:
+            factor = max(factor, (ZOOM_MIN + 1.0) / total_scale)
+        if math.isclose(factor, 1.0):
+            return
+
+        if pos is not None:
+            self._zoom_pos = QtCore.QPointF(pos)
+            self._zoom_scene_anchor = self.viewportTransform().inverted()[0].map(
+                self._zoom_pos)
+
+        if not self._zoom_animated:
+            # Discrete zoom: apply the whole step at once (one render,
+            # no animation).
+            self.scale(factor, factor, None)
+            self._reanchor_zoom_range()
+            return
+
+        if self._zoom_anim is None:
+            anim = QtCore.QVariantAnimation(self)
+            anim.setDuration(150)
+            anim.setEasingCurve(QtCore.QEasingCurve.Type.OutQuad)
+            anim.valueChanged.connect(self._apply_zoom_step)
+            anim.finished.connect(self._zoom_finished)
+            self._zoom_anim = anim
+        else:
+            anim = self._zoom_anim
+
+        if pos is not None:
+            self._zoom_pos = QtCore.QPointF(pos)
+            self._zoom_scene_anchor = self.viewportTransform().inverted()[0].map(
+                self._zoom_pos)
+
+        running = anim.state() == QtCore.QAbstractAnimation.State.Running
+        applied = self._zoom_applied
+        pending = self._zoom_pending
+        if running:
+            # stop() fires finished, which resets the accumulated state;
+            # flag it so the state survives the retarget, then restore.
+            self._zoom_retargeting = True
+            anim.stop()
+            self._zoom_retargeting = False
+            self._zoom_applied = applied
+            self._zoom_pending = pending
+        self._zoom_pending = self._zoom_pending * factor
+
+        anim.setStartValue(self._zoom_applied)
+        anim.setEndValue(self._zoom_pending)
+        anim.start()
+
+    def _apply_zoom_step(self, value):
+        """
+        Applies one interpolated frame of the zoom animation.
+
+        Args:
+            value (float): accumulated zoom multiplier reached so far.
+        """
+        if value == self._zoom_applied:
+            return
+        step = value / self._zoom_applied
+        self.scale(step, step, None)
+        self._reanchor_zoom_range()
+        self._zoom_applied = value
+
+    def _reanchor_zoom_range(self):
+        """Translates the scene range so the anchored scene point stays
+        under the cursor. fitInView() recenters the range on every
+        update, which would otherwise drift the content while zooming."""
+        if self._zoom_pos is None or self._zoom_scene_anchor is None:
+            return
+        rect = self.viewport().rect()
+        if rect.isEmpty() or self._scene_range.isEmpty():
+            return
+        k = min(rect.width() / self._scene_range.width(),
+                rect.height() / self._scene_range.height())
+        vp_center = QtCore.QPointF(rect.width() / 2.0, rect.height() / 2.0)
+        d = self._zoom_pos - vp_center
+        wanted_center = QtCore.QPointF(
+            self._zoom_scene_anchor.x() - d.x() / k,
+            self._zoom_scene_anchor.y() - d.y() / k)
+        shift = wanted_center - self._scene_range.center()
+        self._scene_range.translate(shift.x(), shift.y())
+        # Re-fit so the painted transform matches the anchored range.
+        self._update_scene()
+
+    def _zoom_finished(self):
+        """Resets the accumulated zoom state after the animation ends."""
+        if self._zoom_retargeting:
+            # A new wheel event retargeted the animation mid-gesture;
+            # keep the accumulated state.
+            return
+        self._zoom_pending = 1.0
+        self._zoom_applied = 1.0
+
+    def eventFilter(self, obj, event):
+        """Times the live paints produced while a zoom animation runs
+        (and all paints in discrete mode) to drive the animated vs
+        discrete mode switch."""
+        if obj is self.viewport() and event.type() == QtCore.QEvent.Type.Paint:
+            anim_running = (self._zoom_anim is not None
+                            and self._zoom_anim.state()
+                            == QtCore.QAbstractAnimation.State.Running)
+            if anim_running or not self._zoom_animated:
+                timer = QtCore.QElapsedTimer()
+                timer.start()
+                result = super(NodeViewer, self).eventFilter(obj, event)
+                self._update_paint_ema(timer.elapsed())
+                return result
+        return super(NodeViewer, self).eventFilter(obj, event)
+
+    def _update_paint_ema(self, ms):
+        """Tracks the exponential moving average of the paint cost."""
+        if self._paint_ema_ms:
+            self._paint_ema_ms = (0.75 * self._paint_ema_ms
+                                  + 0.25 * float(ms))
+        else:
+            self._paint_ema_ms = float(ms)
 
     def dropEvent(self, event):
         pos = self.mapToScene(event.position().toPoint())
