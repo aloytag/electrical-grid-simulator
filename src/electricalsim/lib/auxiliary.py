@@ -818,6 +818,53 @@ def add_opening_animation(dialog, pos_final, size_ratio=0.4, pos_init=None,
     return dialog
 
 
+def add_page_fade(widget, duration=250, slide_px=28):
+    """
+    Fades a QToolBox page (or any widget) in with a short opacity
+    animation, sliding it slide_px points from the right (the fade alone
+    is imperceptible over the toolbox's dark background). The effect is
+    removed when finished so the widget keeps rendering normally (an
+    opacity effect would force a pixmap-based render path permanently).
+
+    A fade already in progress on the same widget is stopped and cleaned
+    up first, so rapid page switches never stack effects.
+
+    Returns the modified widget.
+    """
+    previous = widget.graphicsEffect()
+    if previous is not None:
+        anim = getattr(widget, '_page_fade_anim', None)
+        if anim is not None:
+            anim.stop()
+        widget.setGraphicsEffect(None)
+
+    pos_final = widget.pos()
+
+    effect = QtWidgets.QGraphicsOpacityEffect(widget)
+    widget.setGraphicsEffect(effect)
+    anim = QtCore.QPropertyAnimation(effect, b"opacity")
+    anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    anim.setStartValue(0.0)
+    anim.setEndValue(1.0)
+    anim.setDuration(duration)
+
+    pos_anim = QtCore.QPropertyAnimation(widget, b"pos")
+    pos_anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+    pos_anim.setStartValue(pos_final + QtCore.QPoint(slide_px, 0))
+    pos_anim.setEndValue(pos_final)
+    pos_anim.setDuration(duration)
+
+    group = QtCore.QParallelAnimationGroup(widget)
+    group.addAnimation(anim)
+    group.addAnimation(pos_anim)
+    group.finished.connect(
+        lambda: (widget.setGraphicsEffect(None), widget.move(pos_final)))
+    widget._page_fade_anim = group
+    group.start()
+
+    return widget
+
+
 def add_diag_animation(dialog, parent=None, clicked_pos=None):
     """
     Adds an opening animation to a dialog.

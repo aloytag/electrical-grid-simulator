@@ -13,7 +13,8 @@ from lib.electricalGraph import ElectricalGraph
 from lib.table_widget import TableWidgetWithMenu
 from lib.auxiliary import QVLine, QMainWindow2, \
                           open_egs_website, open_pandapower_documentation,\
-                          open_shortcuts, open_components_documentation
+                          open_shortcuts, open_components_documentation, \
+                          add_page_fade
 from lib.calculations import Run_PF
 from icons import rc_icons
 from version import VERSION
@@ -67,14 +68,19 @@ def build_data_model_tables(main_window, graph):
 
 def refresh_data_model_tables(main_window, graph):
     """
-    Rebuild every data-model table from a deep copy of the net DataFrames.
+    Update every data-model table from a deep copy of the net DataFrames.
+    Existing tables are updated in place: destroying and rebuilding the
+    23 table widgets took seconds on large networks.
     """
     for net_attr, layout_name in DATA_MODEL_TABLES:
         layout = getattr(main_window, f'layout_{layout_name}')
-        old_table = layout.itemAt(0).widget()
-        old_table.setParent(None)
-        layout.addWidget(
-            TableWidgetWithMenu(getattr(graph.net, net_attr).copy(deep=True), graph))
+        current = layout.itemAt(0).widget() if layout.count() else None
+        if current is not None:
+            current.update_data(
+                getattr(graph.net, net_attr).copy(deep=True))
+        else:
+            layout.addWidget(
+                TableWidgetWithMenu(getattr(graph.net, net_attr).copy(deep=True), graph))
 
 
 def main(app=None, splash=None, config=None, config_file_path=None):
@@ -428,6 +434,11 @@ def main(app=None, splash=None, config=None, config_file_path=None):
         """
         Update pandapower data tables in the GUI.
         """
+        # Start the page fade BEFORE the table refresh: the incoming
+        # page appears while still transparent, so the refresh runs
+        # behind the animation instead of delaying it.
+        add_page_fade(main_window.toolBox.widget(index))
+
         if index==0:
             main_window.toolBar.setEnabled(True)
             component_menu.setEnabled(True)
@@ -436,7 +447,7 @@ def main(app=None, splash=None, config=None, config_file_path=None):
             component_menu.setEnabled(False)
             
             refresh_data_model_tables(main_window, graph)
-            
+
     main_window.toolBox.currentChanged.connect(page_changed_on_toolbox)
     graph.page_changed_on_toolbox = page_changed_on_toolbox
 

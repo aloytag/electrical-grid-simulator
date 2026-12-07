@@ -8,12 +8,32 @@ class TableModel(QtCore.QAbstractTableModel):
 
     def __init__(self, data):
         super(TableModel, self).__init__()
+        self._set_data(data)
+
+    def _set_data(self, data):
         self._data = data
+        # Precompute the display strings once per data assignment: the
+        # old path called pandas .iloc per cell on demand (~25 us/cell),
+        # which made refreshing big tables take seconds (hundreds of
+        # thousands of calls per refresh across all tables).
+        self._display = [
+            [str(value) for value in row]
+            for row in data.itertuples(index=False, name=None)]
+        self._row_labels = [str(i) for i in data.index]
+        self._col_labels = [str(c) for c in data.columns]
+
+    def update_data(self, data):
+        """
+        Swap the underlying DataFrame and reset the model, without
+        rebuilding the table widget.
+        """
+        self.beginResetModel()
+        self._set_data(data)
+        self.endResetModel()
 
     def data(self, index, role):
         if role == QtCore.Qt.DisplayRole:
-            value = self._data.iloc[index.row(), index.column()]
-            return str(value)
+            return self._display[index.row()][index.column()]
 
     def rowCount(self, index):
         return self._data.shape[0]
@@ -25,10 +45,10 @@ class TableModel(QtCore.QAbstractTableModel):
         # section is the index of the column/row.
         if role == QtCore.Qt.DisplayRole:
             if orientation == QtCore.Qt.Horizontal:
-                return str(self._data.columns[section])
+                return self._col_labels[section]
 
             if orientation == QtCore.Qt.Vertical:
-                return str(self._data.index[section])
+                return self._row_labels[section]
 
     def get_data(self):
         return self._data
@@ -59,6 +79,13 @@ class TableWidget(QtWidgets.QWidget):
             # header.setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
             # header.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeToContents)
             header.setSectionResizeMode(i, QtWidgets.QHeaderView.ResizeToContents)
+
+    def update_data(self, data):
+        """
+        Update the table contents in place (keeps the widget, menu and
+        column setup; the header re-resizes from the precomputed model).
+        """
+        self.model.update_data(data)
 
 
 class TableWidgetWithMenu(TableWidget):
